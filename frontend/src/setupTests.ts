@@ -23,7 +23,9 @@ if (typeof globalThis.DOMException === 'undefined') {
   globalThis.DOMException = DOMException;
 }
 
-import '@testing-library/jest-dom';
+import * as matchers from '@testing-library/jest-dom/matchers';
+import { expect } from 'vitest';
+expect.extend(matchers);
 
 // Ensure localStorage mock is available for Node 22 + happy-dom testing environment
 if (typeof window !== 'undefined' && (!window.localStorage || typeof window.localStorage.clear !== 'function')) {
