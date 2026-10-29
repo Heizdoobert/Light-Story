@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ROUTES } from "@/lib/constants/routes";
 import { apiClient } from "@/lib/api/apiClient";
@@ -17,6 +17,7 @@ import { parseChapterContent } from "@/lib/r2/chapter-content";
 import { fetchStoryById } from "@/services/comics/story.service";
 import { fetchChaptersByStoryId } from "@/services/comics/chapter.service";
 import { supabase } from "@/lib/supabase/client";
+import { ReaderProgressManager, BookmarkManager } from "@light-story/sdk";
 
 export interface ReaderChapterListItem {
   id: string;
@@ -31,6 +32,7 @@ export interface ReaderInitialData {
   currentChapter: Chapter | null;
   images: string[];
   requiresCbzUnpack: boolean;
+  isBookmarked?: boolean;
 }
 
 export function useReadChapterPresenter(initialData?: ReaderInitialData | null) {
@@ -77,6 +79,56 @@ export function useReadChapterPresenter(initialData?: ReaderInitialData | null) 
   const autoScrollSpeedRef = useRef<number>(0);
   const { theme, toggleTheme } = useTheme();
 
+  const readerProgressManager = useMemo(
+    () =>
+      new ReaderProgressManager({
+        debounceMs: 1000,
+        onSyncError: (err) => console.warn("[ReaderProgressManager] sync error", err),
+      }),
+    [],
+  );
+
+  const bookmarkManager = useMemo(
+    () =>
+      new BookmarkManager({
+        onSyncError: (err) => console.warn("[BookmarkManager] sync error", err),
+      }),
+    [],
+  );
+
+  const [isBookmarked, setIsBookmarked] = useState<boolean>(initialData?.isBookmarked ?? false);
+
+  useEffect(() => {
+    let active = true;
+    if (comicId) {
+      bookmarkManager.isBookmarked(comicId).then((bookmarked) => {
+        if (active) setIsBookmarked(bookmarked);
+      }).catch(() => {});
+    }
+    return () => {
+      active = false;
+    };
+  }, [comicId, bookmarkManager]);
+
+  const currentChapterNumber = currentChapter?.chapter_number;
+
+  const toggleBookmark = useCallback(async () => {
+    if (!comicId) return false;
+    try {
+      const res = await bookmarkManager.toggleBookmark(comicId, {
+        chapterId,
+        chapterNumber: currentChapterNumber,
+      });
+      setIsBookmarked(res.bookmarked);
+      toast.success(res.bookmarked ? "Đã thêm vào dấu trang" : "Đã xóa khỏi dấu trang");
+      return res.bookmarked;
+    } catch (err) {
+      console.error("[useReadChapterPresenter] toggleBookmark error", err);
+      toast.error("Không thể cập nhật dấu trang");
+      return isBookmarked;
+    }
+  }, [comicId, chapterId, currentChapterNumber, isBookmarked, bookmarkManager]);
+
   useEffect(() => {
     autoScrollSpeedRef.current = autoScrollSpeed;
   }, [autoScrollSpeed]);
@@ -109,17 +161,9 @@ export function useReadChapterPresenter(initialData?: ReaderInitialData | null) 
   useEffect(() => {
     try {
       const mode = localStorage.getItem('reader:readingMode');
+      if (mode && ['webtoon', 'single', 'double'].includes(mode)) setReadingMode(mode as any);
       const b = localStorage.getItem('reader:brightness');
-      if ((mode && ['webtoon', 'single', 'double'].includes(mode)) || (b && !isNaN(Number(b)))) {
-        queueMicrotask(() => {
-          if (mode && ['webtoon', 'single', 'double'].includes(mode)) {
-            setReadingMode(mode as 'webtoon' | 'single' | 'double');
-          }
-          if (b && !isNaN(Number(b))) {
-            setBrightness(Number(b));
-          }
-        });
-      }
+      if (b && !isNaN(Number(b))) setBrightness(Number(b));
     } catch {}
   }, []);
 
@@ -159,14 +203,14 @@ export function useReadChapterPresenter(initialData?: ReaderInitialData | null) 
     // the server failed entirely (no initialData) to preserve client recovery.
     if (initialData) return;
 
-    queueMicrotask(() => setLoading(true));
+    setLoading(true);
     const fetchReadingData = async () => {
       try {
         const [comicData, chaptersData] = await Promise.all([
           fetchStoryById(comicId).catch(() => null),
           fetchChaptersByStoryId(comicId).catch(() => []),
         ]);
-        if (comicData) setComic(comicData as unknown as Comic);
+        if (comicData) setComic(comicData as any);
 
         const sortedChapters = (chaptersData || []).sort((a, b) => {
           if (a.chapter_number && b.chapter_number)
@@ -180,13 +224,13 @@ export function useReadChapterPresenter(initialData?: ReaderInitialData | null) 
 
         let currentData: Chapter | null = null;
         try {
-          const currentRes = await apiClient.get<Chapter | { chapter: Chapter } | Chapter[]>(
+          const currentRes = await apiClient.get<any>(
             `/api/comics/${comicId}/chapters/${chapterId}`,
           ).catch(() => null);
           if (currentRes) {
             currentData = Array.isArray(currentRes)
               ? currentRes[0]
-              : (currentRes as { chapter?: Chapter })?.chapter || (currentRes as Chapter);
+              : currentRes?.chapter || currentRes;
           }
         } catch {}
 
@@ -246,13 +290,22 @@ export function useReadChapterPresenter(initialData?: ReaderInitialData | null) 
   // Reading progress must persist on both the SSR-seeded and client-fetch paths.
   useEffect(() => {
     if (currentChapter && comicId && chapterId) {
+      readerProgressManager.saveProgress({
+        comicId,
+        chapterId,
+        chapterNumber: currentChapter.chapter_number || 1,
+        progressPercent: progress,
+      }).catch((err) => {
+        console.warn("[ReaderProgressManager] saveProgress error", err);
+      });
+
       saveReadingProgress({
         comicId,
         chapterId,
         chapterNumber: currentChapter.chapter_number || 1,
       });
     }
-  }, [comicId, chapterId, currentChapter]);
+  }, [comicId, chapterId, currentChapter?.id, currentChapter?.chapter_number, progress, readerProgressManager]);
 
   // CBZ chapters can't be unpacked server-side (blob URLs); unpack on the client
   // only when SSR flagged requiresCbzUnpack, without refetching anything.
@@ -277,7 +330,7 @@ export function useReadChapterPresenter(initialData?: ReaderInitialData | null) 
         toast.error("Không thể giải nén file .cbz của chương truyện.");
       }
     })();
-  }, [currentChapter, images.length, initialData]);
+  }, [currentChapter?.id, initialData]);
 
   useEffect(() => {
     autoAdvanceRef.current = autoAdvance;
@@ -426,5 +479,9 @@ export function useReadChapterPresenter(initialData?: ReaderInitialData | null) 
     setAutoScrollSpeed,
     prevChapter,
     nextChapter,
+    isBookmarked,
+    toggleBookmark,
+    readerProgressManager,
+    bookmarkManager,
   };
 }
