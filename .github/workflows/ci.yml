@@ -38,6 +38,10 @@ jobs:
         run: |
 
 
+      - name: Load test env
+        run: |
+          cp frontend/.env.test frontend/.env
+
       - name: Clean Next cache
         run: rm -rf .next
 
@@ -123,6 +127,10 @@ jobs:
         run: |
 
 
+      - name: Load test env
+        run: |
+          cp frontend/.env.test frontend/.env
+
       - name: Validate OpenAPI spec loads
         run: |
           npx --yes @stoplight/prism-cli --version
@@ -165,6 +173,10 @@ jobs:
       - name: Load test env
         run: |
 
+
+      - name: Load test env
+        run: |
+          cp frontend/.env.test frontend/.env
 
       - name: Run Prism mock server
         run: |
