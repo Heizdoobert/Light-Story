@@ -35,8 +35,7 @@ jobs:
         working-directory: .
 
       - name: Load test env
-        run: |
-
+        run: if [ -f .env.test ]; then cp .env.test .env; elif [ -f frontend/.env.test ]; then cp frontend/.env.test frontend/.env; fi
 
       - name: Load test env
         run: |
@@ -124,8 +123,7 @@ jobs:
         working-directory: .
 
       - name: Load test env
-        run: |
-
+        run: if [ -f .env.test ]; then cp .env.test .env; elif [ -f frontend/.env.test ]; then cp frontend/.env.test frontend/.env; fi
 
       - name: Load test env
         run: |
@@ -171,8 +169,7 @@ jobs:
         working-directory: .
 
       - name: Load test env
-        run: |
-
+        run: if [ -f .env.test ]; then cp .env.test .env; elif [ -f frontend/.env.test ]; then cp frontend/.env.test frontend/.env; fi
 
       - name: Load test env
         run: |

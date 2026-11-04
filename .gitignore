@@ -174,5 +174,5 @@ cocoindex-code.db
 
 .worktrees/
 
-# Sentry native artifacts
 .sentry-native/
+agent_plugin.json
