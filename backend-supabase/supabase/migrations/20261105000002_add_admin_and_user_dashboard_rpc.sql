@@ -98,7 +98,7 @@ grant execute on function public.get_admin_dashboard_summary() to authenticated;
 
 -- 3. High-Performance User Reading Progress RPC
 -- Computes real-time progress percentage using B-Tree index idx_reading_history_user_updated
-create or replace function public.get_user_reading_progress(p_user_id uuid)
+create or replace function public.get_user_reading_progress(p_user_id uuid default null)
 returns table (
   comic_id uuid,
   title text,
@@ -109,11 +109,26 @@ returns table (
   progress_percent int,
   updated_at timestamptz
 )
-language sql
+language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = public, app_private, pg_temp
 stable
 as $$
+declare
+  v_target_user_id uuid;
+begin
+  v_target_user_id := coalesce(p_user_id, auth.uid());
+  
+  if v_target_user_id is null then
+    raise exception 'UNAUTHORIZED: Authentication required';
+  end if;
+
+  -- Enforce ownership or staff privilege (prevents IDOR)
+  if v_target_user_id != auth.uid() and not app_private.has_role(array['superadmin', 'admin', 'employee']::text[]) then
+    raise exception 'FORBIDDEN: You cannot view reading progress for other users';
+  end if;
+
+  return query
   select
     rh.comic_id,
     s.title,
@@ -133,9 +148,10 @@ as $$
     from public.chapters c
     where c.story_id = rh.comic_id
   ) c_count on true
-  where rh.user_id = p_user_id
+  where rh.user_id = v_target_user_id
   order by rh.updated_at desc
   limit 20;
+end;
 $$;
 
 revoke all on function public.get_user_reading_progress(uuid) from public, anon;

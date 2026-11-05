@@ -261,14 +261,17 @@ export async function validateJWT(
   }
 
   // ── Signature is good. Only now resolve the role. ───────────────────────
-  let role =
-    payload.app_metadata?.role ??
-    payload.user_metadata?.role ??
-    payload.role ??
-    "user";
-
+  // CRITICAL SECURITY INVARIANT:
+  // Never trust client-writable user_metadata.role for privilege resolution.
+  // Only trust app_metadata.role (set by server/DB trigger) or fallback to database profiles lookup.
   const APP_ROLES = ["superadmin", "admin", "employee", "user", "haunt"];
-  if (!APP_ROLES.includes(role) || role === "authenticated") {
+  const appRole = payload.app_metadata?.role;
+  let role =
+    typeof appRole === "string" && APP_ROLES.includes(appRole)
+      ? appRole
+      : null;
+
+  if (!role) {
     const sbKey =
       env?.SUPABASE_SERVICE_ROLE_KEY ||
       env?.SUPABASE_SERVICE_KEY ||
@@ -304,7 +307,9 @@ export async function validateJWT(
     }
   }
 
-  if (role === "authenticated") role = "user";
+  if (!role || !APP_ROLES.includes(role) || role === "authenticated") {
+    role = "user";
+  }
 
   return { userId, role, email };
 }

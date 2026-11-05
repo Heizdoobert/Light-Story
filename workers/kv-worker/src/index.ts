@@ -480,7 +480,12 @@ export default {
               const body = object as R2ObjectBody;
               const mediaHeaders = new Headers();
               mediaHeaders.set('cache-control', body.httpMetadata?.cacheControl || 'public, max-age=31536000, immutable');
-              mediaHeaders.set('content-type', body.httpMetadata?.contentType || 'application/octet-stream');
+              const contentType = body.httpMetadata?.contentType || 'application/octet-stream';
+              mediaHeaders.set('content-type', contentType);
+              if (contentType.includes('svg')) {
+                mediaHeaders.set('content-security-policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+                mediaHeaders.set('content-disposition', 'inline');
+              }
               mediaHeaders.set('etag', body.httpEtag);
               mediaHeaders.set('accept-ranges', 'bytes');
               mediaHeaders.set('x-content-type-options', 'nosniff');
