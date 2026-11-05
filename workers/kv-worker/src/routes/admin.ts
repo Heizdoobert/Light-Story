@@ -29,6 +29,7 @@ import {
   buildUploadKey,
   isAllowedUploadFolder,
   validateUploadBatch,
+  isValidPrefixForDeletion,
 } from '../utils/r2-keys';
 import { getInfrastructurePayload } from '../utils/infra';
 import { classifyR2Get, conditionalGetOptions } from '../utils/r2-conditional';
@@ -981,6 +982,9 @@ export async function handleAdminRequest(
       const body = (await request.json().catch(() => ({}))) as { prefix?: string; removeAllOld?: boolean };
       const targetPrefix = body.prefix;
       if (!targetPrefix) return err('BAD_REQUEST', 'prefix parameter is required to prevent accidental full-bucket deletion', 400);
+      if (!isValidPrefixForDeletion(targetPrefix)) {
+        return err('BAD_REQUEST', 'Invalid or unsafe prefix parameter for deletion', 400);
+      }
 
       let truncated = true;
       let cursor: string | undefined = undefined;
