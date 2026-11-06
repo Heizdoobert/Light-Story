@@ -14,8 +14,20 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Pre-pull Supabase Docker images
+        run: |
+          docker pull supabase/kong
+          docker pull supabase/postgres
+          docker pull supabase/postgrest
+          docker pull supabase/gotrue
+          docker pull supabase/realtime
+          docker pull supabase/storage-api
+          docker pull supabase/functions
+          docker pull supabase/vector
+          docker pull supabase/logflare
+          docker pull supabase/mailpit
+          docker pull supabase/imgproxy
+          docker pull supabase/studio
 
       - name: Start Docker Daemon
         run: |
@@ -30,7 +42,7 @@ jobs:
         working-directory: backend-supabase
         timeout-minutes: 15
         run: |
-          SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io supabase start -x studio,imgproxy,logflare,mailpit,analytics,vector,gotrue,realtime,storage,functions
+          supabase start -x studio,imgproxy,logflare,mailpit,analytics,vector,gotrue,realtime,storage,functions
 
       - name: Run pgTAP SQL Tests
         working-directory: backend-supabase
@@ -52,7 +64,7 @@ jobs:
         run: |
           cd backend-supabase
           # supabase test db stops non-DB services; restart them for the API
-          SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io supabase start -x studio,imgproxy,logflare,mailpit,analytics,vector,gotrue,realtime,storage,functions > /dev/null 2>&1
+          supabase start -x studio,imgproxy,logflare,mailpit,analytics,vector,gotrue,realtime,storage,functions > /dev/null 2>&1
           # poll until the API is back up; ANON_KEY is empty while services are starting
           for _ in $(seq 1 30); do
             eval "$(supabase status -o env 2>/dev/null)"
