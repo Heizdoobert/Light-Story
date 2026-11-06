@@ -44,10 +44,12 @@ jobs:
         run: |
           supabase start -x studio,imgproxy,logflare,mailpit,analytics,vector,gotrue,realtime,storage,functions
 
-      - name: Run pgTAP SQL Tests
+      - name: Run Supabase Migrations and Tests
         working-directory: backend-supabase
-        timeout-minutes: 10
+        timeout-minutes: 15
         run: |
+          supabase db reset
+          supabase db push
           supabase test db
 
       - name: Setup Node.js
