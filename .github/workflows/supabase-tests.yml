@@ -30,7 +30,7 @@ jobs:
         working-directory: backend-supabase
         timeout-minutes: 15
         run: |
-          supabase start
+          supabase start -x studio,imgproxy,logflare,mailpit,analytics,vector
 
       - name: Run pgTAP SQL Tests
         working-directory: backend-supabase
