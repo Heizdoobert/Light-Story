@@ -16,18 +16,18 @@ jobs:
     steps:
       - name: Pre-pull Supabase Docker images
         run: |
-          docker pull supabase/kong
-          docker pull supabase/postgres
-          docker pull supabase/postgrest
-          docker pull supabase/gotrue
-          docker pull supabase/realtime
-          docker pull supabase/storage-api
-          docker pull supabase/functions
-          docker pull supabase/vector
-          docker pull supabase/logflare
-          docker pull supabase/mailpit
-          docker pull supabase/imgproxy
-          docker pull supabase/studio
+          docker pull supabase/kong && sleep 5
+          docker pull supabase/postgres && sleep 5
+          docker pull supabase/postgrest && sleep 5
+          docker pull supabase/gotrue && sleep 5
+          docker pull supabase/realtime && sleep 5
+          docker pull supabase/storage-api && sleep 5
+          docker pull supabase/functions && sleep 5
+          docker pull supabase/vector && sleep 5
+          docker pull supabase/logflare && sleep 5
+          docker pull supabase/mailpit && sleep 5
+          docker pull supabase/imgproxy && sleep 5
+          docker pull supabase/studio && sleep 5
 
       - name: Start Docker Daemon
         run: |
