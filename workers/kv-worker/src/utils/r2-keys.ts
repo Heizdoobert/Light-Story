@@ -106,3 +106,34 @@ export function buildUploadKey(opts: UploadKeyOptions): string {
   }
   return `uploads/${crypto.randomUUID().slice(0, 8)}.${ext}`;
 }
+
+export function getStoryChaptersPrefix(comicId: string): string {
+  return `chapters/${comicId}/`;
+}
+
+export function getChapterPrefix(comicId: string, chapterNumber: string | number): string {
+  return `chapters/${comicId}/chapter-${chapterNumber}/`;
+}
+
+const SAFE_DELETE_PREFIX_RE = [
+  /^covers\/[0-9a-fA-F-]{36}(\.[a-zA-Z0-9]+)?$/,
+  /^covers\/[a-zA-Z0-9_\-]+\.[a-zA-Z0-9]+$/,
+  /^chapters\/[0-9a-fA-F-]{36}\/$/,
+  /^chapters\/[0-9a-fA-F-]{36}\/chapter-[0-9a-zA-Z_\-]+\/?$/,
+  /^chapters\/[a-zA-Z0-9_\-]+\/chapter-[0-9a-zA-Z_\-]+\/?$/,
+  /^chapters\/[a-zA-Z0-9_\-]+\/$/,
+  /^avatars\/[0-9a-fA-F-]{36}(\.[a-zA-Z0-9]+)?$/,
+  /^uploads\/[0-9a-fA-F-]{8,36}(\.[a-zA-Z0-9]+)?$/,
+];
+
+export function isValidPrefixForDeletion(prefix: string): boolean {
+  if (!prefix || typeof prefix !== 'string') return false;
+  const trimmed = prefix.trim();
+  if (trimmed.length === 0) return false;
+  if (trimmed.includes('..') || trimmed.includes('\\') || trimmed.startsWith('/')) return false;
+  if (['covers', 'covers/', 'chapters', 'chapters/', 'avatars', 'avatars/', 'uploads', 'uploads/'].includes(trimmed)) {
+    return false;
+  }
+  return SAFE_DELETE_PREFIX_RE.some((re) => re.test(trimmed));
+}
+

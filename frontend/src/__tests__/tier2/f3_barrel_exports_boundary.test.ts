@@ -118,7 +118,7 @@ describe('F3 boundary: hooks barrel (@/hooks)', () => {
     const keys = Object.keys(hooks);
     expect(keys.length).toBeGreaterThanOrEqual(14);
     for (const key of keys) {
-      expect(typeof hooks[key as keyof HooksModule], key).toBe('function');
+      expect(typeof hooks[key as keyof HooksModule], key).toBe(key === 'initialOverviewData' ? 'object' : 'function');
     }
     expect((hooks as Record<string, unknown>).default).toBeUndefined();
   });

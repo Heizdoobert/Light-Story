@@ -1,5 +1,6 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { timingSafeEqual } from "crypto";
 import { createClient as createSessionClient } from "@/lib/api/server";
 
 export type RouteRequester =
@@ -104,12 +105,13 @@ export async function resolveRouteRequester(
   options: ResolveRouteRequesterOptions = {},
 ): Promise<RouteRequester> {
   const internalSecret = request.headers.get("x-internal-secret");
-  if (
-    internalSecret &&
-    process.env.INTERNAL_ADMIN_SECRET &&
-    internalSecret === process.env.INTERNAL_ADMIN_SECRET
-  ) {
-    return { ok: true, id: "internal", role: "internal" };
+  const configuredSecret = process.env.INTERNAL_ADMIN_SECRET;
+  if (internalSecret && configuredSecret) {
+    const a = Buffer.from(internalSecret);
+    const b = Buffer.from(configuredSecret);
+    if (a.length === b.length && timingSafeEqual(a, b)) {
+      return { ok: true, id: "internal", role: "internal" };
+    }
   }
 
   try {
