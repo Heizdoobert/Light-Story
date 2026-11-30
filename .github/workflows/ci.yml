@@ -1,4 +1,4 @@
-﻿name: Light-Story Test Matrix CI
+name: Light-Story Test Matrix CI
 
 on:
   push:
