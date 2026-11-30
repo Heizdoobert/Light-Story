@@ -17,7 +17,12 @@
 --             only sees ongoing/completed and staff sees everything.
 -- ============================================================================
 
-create or replace view public.stories_with_tags as
+-- security_invoker=true (view OPTION, PostgreSQL 9.5+) makes the view honor the
+-- CALLER's privileges, so the SELECT policy below actually filters for anon.
+-- Syntax note: the view OPTION is set WITH (security_invoker=true) on the CREATE
+-- statement — `ALTER VIEW ... SECURITY INVOKER` (bare keyword) is invalid SQL.
+create or replace view public.stories_with_tags
+  with (security_invoker = true) as
 select
   s.id,
   s.title,
@@ -35,22 +40,15 @@ select
   coalesce(array_agg(t.name) filter (where t.name is not null), '{}') as tags
 from public.stories s
 left join public.story_tags st on st.story_id = s.id
-left join public.tags t       on t.tag_id  = st.tag_id
+left join public.tags t       on t.id      = st.tag_id
 group by s.id;
 
-alter view public.stories_with_tags security invoker;
+-- NOTE: CREATE POLICY cannot be attached to a VIEW (PG error 42809 "not a table").
+-- Row access is instead enforced by the view's security_invoker=true option:
+-- the caller only sees rows of the base `public.stories` table that their own
+-- `stories_select_public_or_staff` RLS policy already allows (anon = ongoing/
+-- completed; staff = all). `tags`/`story_tags` are public-read (using true), so
+-- no data is over-exposed through the join.
 
-drop policy if exists "swt_select_public_or_staff" on public.stories_with_tags;
-create policy "swt_select_public_or_staff"
-  on public.stories_with_tags
-  for select
-  using (
-    status in ('ongoing', 'completed')
-    or exists (
-      select 1 from public.profiles p
-      where p.id = auth.uid() and p.role in ('superadmin', 'admin', 'employee')
-    )
-  );
-
--- Rollback (run manually; Supabase has no auto-down):
+-- Rollback (see migrations/rollback/20261130000001_stories_with_tags_view.sql):
 --   drop view if exists public.stories_with_tags;

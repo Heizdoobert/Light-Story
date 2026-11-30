@@ -138,17 +138,21 @@ jobs:
           test -f backend-supabase/supabase/config.toml
           test -f backend-supabase/supabase/migrations/202604200001_mvp_init.sql
 
-      - name: Migration hygiene (down-file + ledger)
+      - name: Migration hygiene (rollback-file + ledger)
         run: |
           set -euo pipefail
           MIG=backend-supabase/supabase/migrations
-          # 1) Every migration NEWER than the framework baseline (20261120) must ship a .down.sql
+          ROLLBACK="$MIG/rollback"
+          # Convention (Supabase runner applies EVERY <timestamp>_name.sql in the
+          # root, so down/rollback scripts must live in migrations/rollback/ —
+          # verified: a sibling *.down.sql at the root is treated as a SEPARATE
+          # migration and breaks schema_migrations PK).
+          # 1) Every migration NEWER than the framework baseline (20260504) must ship a rollback file.
           missing=0
-          for f in "$MIG"/2026112*.sql "$MIG"/2026113*.sql "$MIG"/202612*.sql "$MIG"/2027*.sql; do
+          for f in "$MIG"/20260504*.sql "$MIG"/2026112*.sql "$MIG"/2026113*.sql "$MIG"/202612*.sql "$MIG"/2027*.sql; do
             [ -e "$f" ] || continue
-            case "$f" in *.down.sql) continue;; esac
-            if [ ! -f "$f.down.sql" ]; then
-              echo "::error::Migration without down-file: $f (add ${f##*/}.down.sql)"
+            if [ ! -f "$ROLLBACK/${f##*/}" ]; then
+              echo "::error::Migration without rollback: $f (add rollback/${f##*/})"
               missing=1
             fi
           done

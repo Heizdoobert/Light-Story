@@ -7,6 +7,12 @@ name: Probe Prod Schema (read-only)
 # Trigger manually:  gh workflow run probe-prod-schema.yml --repo Heizdoobert/Light-Story --branch <branch>
 
 on:
+  # Runs automatically on push to THIS branch (branch-safe: dispatch API only
+  # resolves workflows that exist on the default branch, so a feature-branch
+  # workflow cannot be `gh workflow run`-triggered). Also keep manual dispatch
+  # once the file lands on main.
+  push:
+    branches: [fix/tags-drift-migration-framework]
   workflow_dispatch:
 
 jobs:
