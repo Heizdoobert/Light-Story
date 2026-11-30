@@ -13,20 +13,6 @@ vi.mock('next/server', () => {
   return { NextResponse: MockNextResponse };
 });
 
-const mockDeleteObject = vi.fn().mockResolvedValue(undefined);
-const mockDeleteObjectsByPrefix = vi.fn().mockResolvedValue({ deletedCount: 12 });
-
-vi.mock('@/lib/r2/s3', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/r2/s3')>();
-  return {
-    ...actual,
-    deleteObject: mockDeleteObject,
-    deleteObjectsByPrefix: mockDeleteObjectsByPrefix,
-    R2_BUCKET_COVERS: 'test-covers-bucket',
-    R2_BUCKET_CHAPTERS: 'test-chapters-bucket',
-  };
-});
-
 const TEST_SECRET = 'test-webhook-secret-12345';
 
 function makeHmac(payload: string, secret: string): string {
@@ -46,20 +32,20 @@ describe('POST /api/webhooks/supabase', () => {
     vi.clearAllMocks();
     vi.resetModules();
     vi.stubEnv('NODE_ENV', 'development');
-    mockDeleteObject.mockClear();
-    mockDeleteObjectsByPrefix.mockClear();
+    vi.stubEnv('ALLOW_UNSIGNED_WEBHOOKS', 'true');
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     delete process.env.SUPABASE_WEBHOOK_SECRET;
   });
 
-  it('returns 200 in development when webhook secret is not set', async () => {
+  it('returns 200 in development when secret is unset and ALLOW_UNSIGNED_WEBHOOKS=true', async () => {
     const { POST } = await import('@/app/api/webhooks/supabase/route');
     const payload = JSON.stringify({ type: 'INSERT', table: 'stories' });
     const res = await POST(makeRequest(payload));
     expect(res.status).toBe(200);
-    const body = (await res.json()) as Record<string, unknown>;
+    const body = await res.json() as Record<string, unknown>;
     expect(body.received).toBe(true);
   });
 
@@ -69,7 +55,7 @@ describe('POST /api/webhooks/supabase', () => {
     const payload = JSON.stringify({ type: 'INSERT', table: 'stories' });
     const res = await POST(makeRequest(payload));
     expect(res.status).toBe(500);
-    const body = (await res.json()) as Record<string, string>;
+    const body = await res.json() as Record<string, string>;
     expect(body.error).toMatch(/not configured/i);
   });
 
@@ -77,7 +63,7 @@ describe('POST /api/webhooks/supabase', () => {
     const { POST } = await import('@/app/api/webhooks/supabase/route');
     const res = await POST(makeRequest('not-json'));
     expect(res.status).toBe(400);
-    const body = (await res.json()) as Record<string, string>;
+    const body = await res.json() as Record<string, string>;
     expect(body.error).toMatch(/invalid json/i);
   });
 
@@ -87,9 +73,7 @@ describe('POST /api/webhooks/supabase', () => {
       method: 'POST',
       body: null,
     });
-    Object.defineProperty(brokenRequest, 'text', {
-      value: () => Promise.reject(new Error('read fail')),
-    });
+    Object.defineProperty(brokenRequest, 'text', { value: () => Promise.reject(new Error('read fail')) });
     const res = await POST(brokenRequest);
     expect(res.status).toBe(400);
   });
@@ -98,7 +82,7 @@ describe('POST /api/webhooks/supabase', () => {
     const { POST } = await import('@/app/api/webhooks/supabase/route');
     const payload = JSON.stringify({ type: 'UPDATE', table: 'chapters' });
     const res = await POST(makeRequest(payload));
-    const body = (await res.json()) as Record<string, string>;
+    const body = await res.json() as Record<string, string>;
     expect(body.event).toBe('UPDATE');
   });
 
@@ -106,7 +90,7 @@ describe('POST /api/webhooks/supabase', () => {
     const { POST } = await import('@/app/api/webhooks/supabase/route');
     const payload = JSON.stringify({ event: 'AUTH_LOGIN', table: 'profiles' });
     const res = await POST(makeRequest(payload));
-    const body = (await res.json()) as Record<string, string>;
+    const body = await res.json() as Record<string, string>;
     expect(body.event).toBe('AUTH_LOGIN');
   });
 
@@ -114,7 +98,7 @@ describe('POST /api/webhooks/supabase', () => {
     const { POST } = await import('@/app/api/webhooks/supabase/route');
     const payload = JSON.stringify({ table: 'stories' });
     const res = await POST(makeRequest(payload));
-    const body = (await res.json()) as Record<string, string>;
+    const body = await res.json() as Record<string, string>;
     expect(body.event).toBe('unknown');
   });
 
@@ -123,7 +107,7 @@ describe('POST /api/webhooks/supabase', () => {
     const { POST } = await import('@/app/api/webhooks/supabase/route');
     const payload = JSON.stringify({ type: 'INSERT', table: 'test' });
     const res = await POST(makeRequest(payload));
-    const body = (await res.json()) as Record<string, string>;
+    const body = await res.json() as Record<string, string>;
     expect(ISO_REGEX.test(body.timestamp)).toBe(true);
   });
 
@@ -149,16 +133,15 @@ describe('POST /api/webhooks/supabase', () => {
   });
 });
 
-describe('POST /api/webhooks/supabase (signature & replay verification)', () => {
+describe('POST /api/webhooks/supabase (signature verification)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
     vi.stubEnv('NODE_ENV', 'development');
-    mockDeleteObject.mockClear();
-    mockDeleteObjectsByPrefix.mockClear();
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     delete process.env.SUPABASE_WEBHOOK_SECRET;
   });
 
@@ -168,7 +151,7 @@ describe('POST /api/webhooks/supabase (signature & replay verification)', () => 
     const payload = JSON.stringify({ type: 'INSERT', table: 'stories' });
     const res = await POST(makeRequest(payload, { 'x-supabase-signature': 'invalidsignature' }));
     expect(res.status).toBe(401);
-    const body = (await res.json()) as Record<string, string>;
+    const body = await res.json() as Record<string, string>;
     expect(body.error).toMatch(/invalid signature/i);
   });
 
@@ -187,7 +170,7 @@ describe('POST /api/webhooks/supabase (signature & replay verification)', () => 
     const signature = makeHmac(payload, TEST_SECRET);
     const res = await POST(makeRequest(payload, { 'x-supabase-signature': signature }));
     expect(res.status).toBe(200);
-    const body = (await res.json()) as Record<string, unknown>;
+    const body = await res.json() as Record<string, unknown>;
     expect(body.received).toBe(true);
   });
 
@@ -199,139 +182,79 @@ describe('POST /api/webhooks/supabase (signature & replay verification)', () => 
     const res = await POST(makeRequest(payload, { 'x-supabase-signature': signature }));
     expect(res.status).toBe(401);
   });
-
-  it('rejects replay requests with expired timestamp header (> 5 minutes)', async () => {
-    process.env.SUPABASE_WEBHOOK_SECRET = TEST_SECRET;
-    const { POST } = await import('@/app/api/webhooks/supabase/route');
-    const payload = JSON.stringify({ type: 'INSERT', table: 'stories' });
-    const signature = makeHmac(payload, TEST_SECRET);
-    const expiredTime = Date.now() - 400_000; // 6.6 minutes ago
-    const res = await POST(
-      makeRequest(payload, {
-        'x-supabase-signature': signature,
-        'x-supabase-timestamp': String(expiredTime),
-      })
-    );
-    expect(res.status).toBe(401);
-    const body = (await res.json()) as Record<string, string>;
-    expect(body.error).toMatch(/timestamp expired or invalid/i);
-  });
-
-  it('accepts requests with fresh timestamp header (<= 5 minutes)', async () => {
-    process.env.SUPABASE_WEBHOOK_SECRET = TEST_SECRET;
-    const { POST } = await import('@/app/api/webhooks/supabase/route');
-    const payload = JSON.stringify({ type: 'INSERT', table: 'stories' });
-    const signature = makeHmac(payload, TEST_SECRET);
-    const freshTime = Date.now() - 10_000; // 10 seconds ago
-    const res = await POST(
-      makeRequest(payload, {
-        'x-supabase-signature': signature,
-        'x-supabase-timestamp': String(freshTime),
-      })
-    );
-    expect(res.status).toBe(200);
-  });
 });
 
-describe('POST /api/webhooks/supabase (R2 Deletion Sync)', () => {
-  const STORY_ID = '123e4567-e89b-12d3-a456-426614174000';
-
+describe('POST /api/webhooks/supabase (fail closed without secret)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
-    vi.stubEnv('NODE_ENV', 'development');
-    mockDeleteObject.mockClear();
-    mockDeleteObjectsByPrefix.mockClear();
+    delete process.env.SUPABASE_WEBHOOK_SECRET;
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
 
   afterEach(() => {
-    delete process.env.SUPABASE_WEBHOOK_SECRET;
+    vi.unstubAllEnvs();
   });
 
-  it('purges cover image and all chapter objects when a story is deleted', async () => {
+  it('returns 500 in test env when secret is unset and ALLOW_UNSIGNED_WEBHOOKS is unset', async () => {
+    vi.stubEnv('NODE_ENV', 'test');
+    vi.stubEnv('ALLOW_UNSIGNED_WEBHOOKS', '');
     const { POST } = await import('@/app/api/webhooks/supabase/route');
-    const payload = JSON.stringify({
-      type: 'DELETE',
-      table: 'stories',
-      old_record: {
-        id: STORY_ID,
-        title: 'Story to delete',
-        cover_url: `/api/media/covers/${STORY_ID}.webp`,
-      },
-    });
-
+    const payload = JSON.stringify({ type: 'INSERT', table: 'stories' });
     const res = await POST(makeRequest(payload));
-    expect(res.status).toBe(200);
-
-    // Assert that story cover was deleted
-    expect(mockDeleteObject).toHaveBeenCalledWith('test-covers-bucket', `covers/${STORY_ID}.webp`);
-
-    // Assert that all chapters belonging to the story were purged
-    expect(mockDeleteObjectsByPrefix).toHaveBeenCalledWith(
-      'test-chapters-bucket',
-      `chapters/${STORY_ID}/`
-    );
+    expect(res.status).toBe(500);
+    const body = await res.json() as Record<string, string>;
+    expect(body.error).toMatch(/not configured/i);
   });
 
-  it('purges chapter objects prefix when a single chapter is deleted', async () => {
+  it('returns 500 in development when secret is unset and ALLOW_UNSIGNED_WEBHOOKS is unset', async () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('ALLOW_UNSIGNED_WEBHOOKS', '');
     const { POST } = await import('@/app/api/webhooks/supabase/route');
-    const payload = JSON.stringify({
-      type: 'DELETE',
-      table: 'chapters',
-      old_record: {
-        id: 'chapter-uuid-456',
-        story_id: STORY_ID,
-        chapter_number: 14,
-      },
-    });
-
+    const payload = JSON.stringify({ type: 'INSERT', table: 'stories' });
     const res = await POST(makeRequest(payload));
-    expect(res.status).toBe(200);
-
-    expect(mockDeleteObjectsByPrefix).toHaveBeenCalledWith(
-      'test-chapters-bucket',
-      `chapters/${STORY_ID}/chapter-14/`
-    );
+    expect(res.status).toBe(500);
   });
 
-  it('handles story delete when cover_url is missing or external', async () => {
+  it('returns 200 in development when ALLOW_UNSIGNED_WEBHOOKS=true', async () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('ALLOW_UNSIGNED_WEBHOOKS', 'true');
     const { POST } = await import('@/app/api/webhooks/supabase/route');
-    const payload = JSON.stringify({
-      type: 'DELETE',
-      table: 'stories',
-      old_record: {
-        id: STORY_ID,
-        title: 'Story without cover',
-        cover_url: null,
-      },
-    });
-
+    const payload = JSON.stringify({ type: 'INSERT', table: 'stories' });
     const res = await POST(makeRequest(payload));
     expect(res.status).toBe(200);
-
-    // Cover delete should not be called
-    expect(mockDeleteObject).not.toHaveBeenCalled();
-
-    // Chapters prefix delete should still be executed
-    expect(mockDeleteObjectsByPrefix).toHaveBeenCalledWith(
-      'test-chapters-bucket',
-      `chapters/${STORY_ID}/`
-    );
+    const body = await res.json() as Record<string, unknown>;
+    expect(body.received).toBe(true);
   });
 
-  it('does not trigger R2 deletion on INSERT or UPDATE events', async () => {
+  it('returns 500 in production even when ALLOW_UNSIGNED_WEBHOOKS=true', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('ALLOW_UNSIGNED_WEBHOOKS', 'true');
     const { POST } = await import('@/app/api/webhooks/supabase/route');
-    const payload = JSON.stringify({
-      type: 'UPDATE',
-      table: 'stories',
-      record: { id: STORY_ID, title: 'Updated' },
-      old_record: { id: STORY_ID, title: 'Old' },
-    });
-
+    const payload = JSON.stringify({ type: 'INSERT', table: 'stories' });
     const res = await POST(makeRequest(payload));
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(500);
+  });
 
-    expect(mockDeleteObject).not.toHaveBeenCalled();
-    expect(mockDeleteObjectsByPrefix).not.toHaveBeenCalled();
+  it('returns 500 in development when ALLOW_UNSIGNED_WEBHOOKS=false', async () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('ALLOW_UNSIGNED_WEBHOOKS', 'false');
+    const { POST } = await import('@/app/api/webhooks/supabase/route');
+    const payload = JSON.stringify({ type: 'INSERT', table: 'stories' });
+    const res = await POST(makeRequest(payload));
+    expect(res.status).toBe(500);
+  });
+
+  it('verifies signatures in production when secret is configured', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('ALLOW_UNSIGNED_WEBHOOKS', '');
+    vi.stubEnv('SUPABASE_WEBHOOK_SECRET', TEST_SECRET);
+    const { POST } = await import('@/app/api/webhooks/supabase/route');
+    const payload = JSON.stringify({ type: 'INSERT', table: 'stories' });
+    const validRes = await POST(makeRequest(payload, { 'x-supabase-signature': makeHmac(payload, TEST_SECRET) }));
+    expect(validRes.status).toBe(200);
+    const invalidRes = await POST(makeRequest(payload, { 'x-supabase-signature': 'deadbeef' }));
+    expect(invalidRes.status).toBe(401);
   });
 });

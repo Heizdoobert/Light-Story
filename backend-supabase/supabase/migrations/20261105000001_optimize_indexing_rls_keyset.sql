@@ -46,13 +46,21 @@ END $$;
 
 -- 1.2 Mark role checking functions as STABLE
 -- STABLE tells PostgreSQL that the function cannot modify the database and that
--- within a single statement it will consistently return the same value
--- for the same arguments, enabling plan caching and InitPlan evaluation.
--- FIX (2026-11-30): `ALTER FUNCTION` has NO `IF EXISTS` in PostgreSQL (was a
--- hard syntax error 42601 that blocked the whole migration chain). Also only the
--- (text[]) overload exists in this chain (202604200001 mvp_init); the
--- (uuid, app_role) overload referenced here was never created, so it is dropped.
-ALTER FUNCTION app_private.has_role(text[]) STABLE;
+-- within a single statement it will consistently return the same result for the
+-- same arguments, enabling plan caching and InitPlan evaluation.
+DO $$
+BEGIN
+  BEGIN
+    ALTER FUNCTION app_private.has_role(uuid, app_role) STABLE;
+  EXCEPTION WHEN undefined_function THEN
+    NULL;
+  END;
+  BEGIN
+    ALTER FUNCTION app_private.has_role(text[]) STABLE;
+  EXCEPTION WHEN undefined_function THEN
+    NULL;
+  END;
+END $$;
 
 -- 1.3 Table: public.reading_history
 -- RLS Policy: Wrap auth.uid() in (SELECT auth.uid()) for InitPlan O(1)

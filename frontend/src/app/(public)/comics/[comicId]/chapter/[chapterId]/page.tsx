@@ -59,8 +59,11 @@ async function loadReaderData(
     const detail = await fetchGatewayData<Chapter | { chapter?: Chapter } | Chapter[]>(
       `/api/comics/${comicId}/chapters/${chapterId}`,
     );
-    current =
-      Array.isArray(detail) ? detail[0] : (detail as { chapter?: Chapter })?.chapter ?? (detail as Chapter) ?? null;
+    current = Array.isArray(detail)
+      ? detail[0] ?? null
+      : detail && 'chapter' in detail
+        ? detail.chapter ?? null
+        : (detail as Chapter | null) ?? null;
   }
 
   if (!current || !story) {

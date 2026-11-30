@@ -120,12 +120,23 @@ export function sanitizeBody(body: Record<string, unknown>, rules: ValidationRul
   return sanitized;
 }
 
+/** Story ids are UUIDs or slugs; anything else never reaches KV keys or RPC params. */
+// Max 200 matches the COMIC_SCHEMA slug maxLength in routes/admin.ts.
+export const STORY_ID_PATTERN = /^[A-Za-z0-9_-]{1,200}$/;
+
 export function getAuthRole(request: Request): string | null {
   return request.headers.get('x-user-role');
 }
 
 export function requireRole(role: string | null, allowed: string[]): boolean {
   return role !== null && allowed.includes(role);
+}
+
+export function requireActionRole(
+  role: string | null,
+  allowed: readonly string[] = APP_ROLES,
+): boolean {
+  return role !== null && (allowed as readonly string[]).includes(role);
 }
 
 export const APP_ROLES = ['superadmin', 'admin', 'employee', 'user', 'haunt'] as const;

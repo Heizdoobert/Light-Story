@@ -6,10 +6,13 @@ import {
   json,
   authToken,
   recordAnalyticsEngineEvent,
+  safeUpstreamMessage,
 } from './utils/supabase-client';
 import {
   corsHeaders,
   isOriginAllowed,
+  isLoopbackOrigin,
+  isLoopbackHost,
   handleCorsPreflightRequest,
   stripApiPrefix,
   supabaseProxyPath,
@@ -19,6 +22,7 @@ import {
   UnauthorizedError,
 } from './middleware/auth';
 import { handleStoriesRequest } from './routes/stories';
+import { incrementStoryView } from './counters';
 import { handleComicsRequest } from './routes/comics';
 import { handleAdminRequest } from './routes/admin';
 import { handleAnalyticsRequest } from './routes/analytics';
@@ -26,8 +30,11 @@ import { handleUserRequest } from './routes/user';
 import { handleHyperdriveRequest } from './routes/hyperdrive';
 import { checkRateLimit } from './middleware/rateLimitKV';
 import { applySecurityHeaders } from './middleware/securityHeaders';
+import { fetchWithHeaderTimeout } from './utils/fetch-timeout';
 import { classifyR2Get, conditionalGetOptions } from './utils/r2-conditional';
 import { handleTieringFallback } from './utils/tiering-fallback';
+import { checkIdempotency, saveIdempotency } from './middleware/idempotency';
+import { requireActionRole, STORY_ID_PATTERN } from './utils/validation';
 
 function detectDevice(ua: string): string {
   if (/bot|crawler|spider|curl|wget|python|headless/i.test(ua)) return 'bot';
@@ -80,7 +87,8 @@ async function handleSupabaseProxy(
     );
   }
 
-  const targetUrl = `${env.SUPABASE_URL}${sbPath}`;
+  const sbUrl = (globalThis as any).SUPABASE_URL || env.SUPABASE_URL;
+  const targetUrl = `${sbUrl}${sbPath}`;
   const headers = new Headers(request.headers);
   headers.delete('x-user-role');
   headers.delete('x-user-id');
@@ -108,7 +116,7 @@ async function handleSupabaseProxy(
     redirect: 'manual',
   });
 
-  const res = await fetch(upstreamReq);
+  const res = await fetchWithHeaderTimeout(upstreamReq, {}, PROXY_TIMEOUT_MS);
   const contentType = res.headers.get('Content-Type') || '';
   const responseHeaders = new Headers(res.headers);
   const c = corsHeaders(origin);
@@ -138,9 +146,8 @@ async function handleSupabaseProxy(
       : {
           success: false,
           error: {
-            code: (parsed as any)?.code || 'SUPABASE_ERROR',
-            message:
-              (parsed as any)?.message || res.statusText,
+            code: 'SUPABASE_ERROR',
+            message: safeUpstreamMessage(res.status, parsed),
             requestId,
           },
           timestamp: new Date().toISOString(),
@@ -157,25 +164,78 @@ async function handleSupabaseProxy(
   });
 }
 
-export default {
-  async fetch(
+/** Upper bound (time to response headers) for the generic Supabase passthrough; bodies stream unbounded. */
+const PROXY_TIMEOUT_MS = 15000;
+
+async function handleFetch(
     request: Request,
     env: Env,
     ctx: ExecutionContext,
   ): Promise<Response> {
-    const rawReqId = request.headers.get('x-request-id') || request.headers.get('X-Request-Id');
+    // Determine nearest Supabase replica based on x-supabase-region or CF-Region header
+    const explicitRegion =
+      request.headers.get('x-supabase-region') ||
+      request.headers.get('X-Supabase-Region') ||
+      undefined;
+    const cfRegion =
+      ((request as any).cf?.region as string | undefined) ||
+      request.headers.get('CF-Region') ||
+      request.headers.get('cf-region') ||
+      undefined;
+    const regionHint = (explicitRegion || cfRegion || '').toUpperCase();
+
+    // Read queries (GET, HEAD) can route to regional read replicas.
+    // Mutating operations (POST, PUT, PATCH, DELETE) MUST always route to primary SUPABASE_URL.
+    const isReadOperation = request.method === 'GET' || request.method === 'HEAD';
+    let supabaseUrl = env.SUPABASE_URL;
+    let resolvedRegion = 'primary';
+
+    if (isReadOperation && regionHint) {
+      if (regionHint.startsWith('EU')) {
+        supabaseUrl = env.SUPABASE_URL_EU || env.SUPABASE_URL;
+        if (env.SUPABASE_URL_EU) resolvedRegion = 'replica-eu';
+      } else if (regionHint.startsWith('US')) {
+        supabaseUrl = env.SUPABASE_URL_US || env.SUPABASE_URL;
+        if (env.SUPABASE_URL_US) resolvedRegion = 'replica-us';
+      }
+    }
+    // expose for downstream utils
+    (globalThis as any).SUPABASE_URL = supabaseUrl;
+
+    const incomingTrace = request.headers.get('x-trace-id') || request.headers.get('X-Trace-Id');
+    const rawReqId = request.headers.get('x-request-id') || request.headers.get('X-Request-Id') || incomingTrace;
     const isSafeReqId = rawReqId && /^[a-zA-Z0-9_\-\.]{1,64}$/.test(rawReqId);
     const requestId = isSafeReqId
       ? rawReqId
       : ("req_" + Date.now() + "_" + (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).slice(2, 10)));
-
-    (globalThis as any).SUPABASE_URL = env.SUPABASE_URL;
+    const traceId = incomingTrace || requestId;
     (globalThis as any).SUPABASE_ANON_KEY = env.SUPABASE_ANON_KEY;
     (globalThis as any).SUPABASE_JWKS_URL =
       env.SUPABASE_JWKS_URL;
 
     const url = new URL(request.url);
     const origin = request.headers.get('Origin');
+
+    // A loopback Origin is only legitimate when the worker itself runs locally (wrangler dev).
+    if (isLoopbackOrigin(origin) && !isLoopbackHost(request.url)) {
+      const h = new Headers({ 'Content-Type': 'application/json' });
+      h.set('X-Request-Id', requestId);
+      h.set('x-request-id', requestId);
+      h.set('x-trace-id', traceId);
+      applySecurityHeaders(h);
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: { code: 'FORBIDDEN', message: 'Forbidden origin' },
+          timestamp: new Date().toISOString(),
+          correlationId: requestId,
+        }),
+        {
+          status: 403,
+          headers: h,
+        },
+      );
+    }
 
     if (request.method === 'OPTIONS') {
       const preflightRes = handleCorsPreflightRequest(request);
@@ -189,25 +249,105 @@ export default {
       .filter(Boolean);
 
     if (origin && !isOriginAllowed(origin, allowedSuffixes)) {
-      return new Response('Forbidden', {
-        status: 403,
-        headers: (() => {
-          const h = new Headers();
-          h.set('X-Request-Id', requestId);
-          applySecurityHeaders(h);
-          return h;
-        })(),
-      });
+      const h = new Headers({ 'Content-Type': 'application/json' });
+      h.set('X-Request-Id', requestId);
+      h.set('x-request-id', requestId);
+      h.set('x-trace-id', traceId);
+      applySecurityHeaders(h);
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: { code: 'FORBIDDEN', message: 'Forbidden origin' },
+          timestamp: new Date().toISOString(),
+          correlationId: requestId,
+        }),
+        {
+          status: 403,
+          headers: h,
+        },
+      );
     }
 
     const pathname = url.pathname;
+    const strippedPath = stripApiPrefix(pathname);
+
+    // POST /stories/{id}/view -> increment view counter (supports /api/v1/stories/:id/view and /api/stories/:id/view)
+    const viewMatch = strippedPath.match(/^\/stories\/([^\/]+)\/view$/);
+    if (request.method === 'POST' && viewMatch) {
+      // Role comes only from a validated JWT; a client-supplied x-user-role is never trusted.
+      let role: string | null = null;
+      if (request.headers.has('Authorization')) {
+        try {
+          const authUser = await validateJWT(request.headers.get('Authorization')!, env);
+          role = authUser.role;
+        } catch {
+          // invalid jwt token
+        }
+      }
+      if (!role) {
+        return new Response(
+          JSON.stringify({ success: false, error: { code: 'UNAUTHORIZED', message: 'Authentication required' } }),
+          {
+            status: 401,
+            headers: (() => {
+              const h = new Headers({ 'Content-Type': 'application/json', ...corsHeaders(origin) });
+              h.set('x-request-id', requestId);
+              h.set('x-trace-id', traceId);
+              applySecurityHeaders(h);
+              return h;
+            })(),
+          },
+        );
+      }
+      if (!requireActionRole(role)) {
+        return new Response(
+          JSON.stringify({ success: false, error: { code: 'FORBIDDEN', message: 'Forbidden' } }),
+          {
+            status: 403,
+            headers: (() => {
+              const h = new Headers({ 'Content-Type': 'application/json', ...corsHeaders(origin) });
+              h.set('x-request-id', requestId);
+              h.set('x-trace-id', traceId);
+              applySecurityHeaders(h);
+              return h;
+            })(),
+          },
+        );
+      }
+      const storyId = viewMatch[1];
+      if (!STORY_ID_PATTERN.test(storyId)) {
+        const h = new Headers({ 'Content-Type': 'application/json', ...corsHeaders(origin) });
+        h.set('x-request-id', requestId);
+        h.set('x-trace-id', traceId);
+        applySecurityHeaders(h);
+        return new Response(
+          JSON.stringify({ success: false, error: { code: 'VALIDATION_ERROR', message: 'Invalid story id' } }),
+          { status: 422, headers: h },
+        );
+      }
+      // This branch returns before the global limiter below, so apply it here too.
+      const viewLimit = await checkRateLimit(request, false, role, pathname, env.APP_KV);
+      if (!viewLimit.allowed) {
+        const h = new Headers({ 'Content-Type': 'application/json', ...corsHeaders(origin) });
+        h.set('Retry-After', String(viewLimit.resetSec));
+        h.set('x-request-id', requestId);
+        h.set('x-trace-id', traceId);
+        applySecurityHeaders(h);
+        return new Response(
+          JSON.stringify({ success: false, error: { code: 'TOO_MANY_REQUESTS', message: 'Rate limit exceeded. Please try again later.' } }),
+          { status: 429, headers: h },
+        );
+      }
+      const res = await incrementStoryView(env, storyId, true);
+      const h = new Headers(corsHeaders(origin));
+      h.set('x-request-id', requestId);
+      h.set('x-trace-id', traceId);
+      applySecurityHeaders(h);
+      return new Response(null, { status: res.status, headers: h });
+    }
 
     // Real traffic telemetry -> Analytics Engine (non-blocking, best-effort).
     // blobs: [hostname, device, pathname]; index: 'request'.
-    // NOTE: blob ORDER is the read contract with /analytics/infrastructure —
-    // read via aliased SQL columns (blob1=host, blob2=device, blob3=pathname).
-    // cf-cache-status is a response header; edge hits bypass the worker, so
-    // a cache-hit ratio from request headers would be structurally wrong.
     recordAnalyticsEngineEvent(env, {
       indexes: ['request'],
       blobs: [
@@ -218,29 +358,69 @@ export default {
       doubles: [Date.now()],
     });
 
-    if (request.method === 'GET' && pathname === '/api/health') {
+    if (request.method === 'GET' && (strippedPath === '' || strippedPath === '/' || strippedPath === '/health' || pathname === '/api/health')) {
+      const h = new Headers({
+        'Content-Type': 'application/json',
+        'x-request-id': requestId,
+        'x-trace-id': traceId,
+        ...corsHeaders(origin),
+      });
+      applySecurityHeaders(h);
       return new Response(
         JSON.stringify({
           status: 'ok',
           worker: 'kv-worker',
           requestId,
           timestamp: new Date().toISOString(),
+          correlationId: requestId,
         }),
         {
           status: 200,
+          headers: h,
+        },
+      );
+    }
+
+    // Durable Object atomic hot counters (/increment, /get)
+    if (
+      strippedPath === '/increment' ||
+      strippedPath === '/get' ||
+      strippedPath === '/counters/increment' ||
+      strippedPath === '/counters/get'
+    ) {
+      if (env.COUNTER_DO) {
+        const entityId = url.searchParams.get('id') || 'global';
+        const id = env.COUNTER_DO.idFromName(entityId);
+        const stub = env.COUNTER_DO.get(id);
+        const doRes = await stub.fetch(request);
+        const h = new Headers(doRes.headers);
+        for (const [k, v] of Object.entries(corsHeaders(origin))) {
+          h.set(k, v);
+        }
+        h.set('x-request-id', requestId);
+        h.set('x-trace-id', traceId);
+        applySecurityHeaders(h);
+        return new Response(doRes.body, { status: doRes.status, headers: h });
+      }
+      return new Response(
+        JSON.stringify({ success: false, error: 'COUNTER_DO_NOT_CONFIGURED' }),
+        {
+          status: 503,
           headers: (() => {
-            const h = new Headers({
-              'Content-Type': 'application/json',
-              'X-Request-Id': requestId,
-              ...corsHeaders(origin),
-            });
+            const h = new Headers({ 'Content-Type': 'application/json', ...corsHeaders(origin) });
+            h.set('x-request-id', requestId);
+            h.set('x-trace-id', traceId);
             applySecurityHeaders(h);
             return h;
           })(),
         },
       );
     }
-    const isAuthOrAdmin = pathname.startsWith('/api/admin') || pathname.startsWith('/api/auth');
+    const isAuthOrAdmin =
+      strippedPath.startsWith('/admin') ||
+      strippedPath.startsWith('/auth') ||
+      pathname.startsWith('/api/admin') ||
+      pathname.startsWith('/api/auth');
 
     const authHeader = request.headers.get('Authorization') ?? '';
     let authCtx = null;
@@ -251,6 +431,14 @@ export default {
         // If route is protected/admin or non-GET write operation, enforce 401
         if (isAuthOrAdmin || (request.method !== 'GET' && request.method !== 'HEAD' && request.method !== 'OPTIONS')) {
           if (e instanceof UnauthorizedError) {
+            const h = new Headers({
+              'Content-Type': 'application/json',
+              'X-Request-Id': requestId,
+              'x-request-id': requestId,
+              'x-trace-id': traceId,
+              ...corsHeaders(origin),
+            });
+            applySecurityHeaders(h);
             return new Response(
               JSON.stringify({
                 success: false,
@@ -259,38 +447,28 @@ export default {
                   message: e.message,
                   requestId,
                 },
+                timestamp: new Date().toISOString(),
+                correlationId: requestId,
               }),
-              {
-                status: 401,
-                headers: (() => {
-                  const h = new Headers({
-                    'Content-Type': 'application/json',
-                    'X-Request-Id': requestId,
-                    ...corsHeaders(origin),
-                  });
-                  applySecurityHeaders(h);
-                  return h;
-                })(),
-              },
+              { status: 401, headers: h },
             );
           }
+          const h = new Headers({
+            'Content-Type': 'application/json',
+            'X-Request-Id': requestId,
+            'x-request-id': requestId,
+            'x-trace-id': traceId,
+            ...corsHeaders(origin),
+          });
+          applySecurityHeaders(h);
           return new Response(
             JSON.stringify({
               success: false,
-              error: { code: 'INTERNAL_ERROR', requestId },
+              error: { code: 'INTERNAL_ERROR', message: 'Internal server error', requestId },
+              timestamp: new Date().toISOString(),
+              correlationId: requestId,
             }),
-            {
-              status: 500,
-              headers: (() => {
-                const h = new Headers({
-                  'Content-Type': 'application/json',
-                  'X-Request-Id': requestId,
-                  ...corsHeaders(origin),
-                });
-                applySecurityHeaders(h);
-                return h;
-              })(),
-            },
+            { status: 500, headers: h },
           );
         }
         // For public GET requests, log warning and allow unauthenticated fallback
@@ -309,6 +487,8 @@ export default {
         'X-RateLimit-Limit': String(rateLimit.limit),
         'X-RateLimit-Remaining': '0',
         'X-Request-Id': requestId,
+        'x-request-id': requestId,
+        'x-trace-id': traceId,
         ...corsHeaders(origin),
       });
       applySecurityHeaders(headers);
@@ -316,31 +496,47 @@ export default {
         JSON.stringify({
           success: false,
           error: { code: 'TOO_MANY_REQUESTS', message: 'Rate limit exceeded. Please try again later.', requestId },
+          timestamp: new Date().toISOString(),
+          correlationId: requestId,
         }),
         { status: 429, headers },
       );
     }
 
-    const strippedPath = stripApiPrefix(pathname);
     const method = request.method;
 
-    if (method !== 'GET' && method !== 'OPTIONS' && !authCtx) {
+    // Check Idempotency for write requests
+    const idempotency = await checkIdempotency(request, env.APP_KV, origin, authCtx?.userId);
+    if (idempotency.hit && idempotency.response) {
+      const hitHeaders = new Headers(idempotency.response.headers);
+      hitHeaders.set('x-request-id', requestId);
+      hitHeaders.set('x-trace-id', traceId);
+      return new Response(idempotency.response.body, {
+        status: idempotency.response.status,
+        headers: hitHeaders,
+      });
+    }
+
+    const isPublicWrite = strippedPath === '/stories/views';
+    if (method !== 'GET' && method !== 'OPTIONS' && !authCtx && !isPublicWrite) {
+      const h = new Headers({
+        'Content-Type': 'application/json',
+        'X-Request-Id': requestId,
+        'x-request-id': requestId,
+        'x-trace-id': traceId,
+        ...corsHeaders(origin),
+      });
+      applySecurityHeaders(h);
       return new Response(
         JSON.stringify({
           success: false,
           error: { code: 'UNAUTHORIZED', message: 'Authentication required for write operations', requestId },
+          timestamp: new Date().toISOString(),
+          correlationId: requestId,
         }),
         {
           status: 401,
-          headers: (() => {
-            const h = new Headers({
-              'Content-Type': 'application/json',
-              'X-Request-Id': requestId,
-              ...corsHeaders(origin),
-            });
-            applySecurityHeaders(h);
-            return h;
-          })(),
+          headers: h,
         },
       );
     }
@@ -361,10 +557,9 @@ export default {
     downstreamHeaders.delete('x-user-role');
     downstreamHeaders.delete('x-user-id');
     downstreamHeaders.delete('x-user-email');
-    downstreamHeaders.set(
-      'x-request-id',
-      requestId,
-    );
+    downstreamHeaders.set('x-request-id', requestId);
+    downstreamHeaders.set('X-Request-Id', requestId);
+    downstreamHeaders.set('x-trace-id', traceId);
     downstreamHeaders.set('x-begin-timestamp', String(Date.now()));
     if (authCtx) {
       downstreamHeaders.set('Authorization', authHeader);
@@ -381,10 +576,12 @@ export default {
 
     const createForwardRequest = (targetUrl: string) => {
       const isBodyAllowed = method !== 'GET' && method !== 'HEAD';
+      const hasBody = isBodyAllowed && request.body !== null && request.body !== undefined;
       return new Request(targetUrl, {
         method: request.method,
         headers: downstreamHeaders,
         body: isBodyAllowed ? (request.body ?? undefined) : undefined,
+        ...(hasBody ? { duplex: 'half' as any } : {}),
       });
     };
 
@@ -480,12 +677,7 @@ export default {
               const body = object as R2ObjectBody;
               const mediaHeaders = new Headers();
               mediaHeaders.set('cache-control', body.httpMetadata?.cacheControl || 'public, max-age=31536000, immutable');
-              const contentType = body.httpMetadata?.contentType || 'application/octet-stream';
-              mediaHeaders.set('content-type', contentType);
-              if (contentType.includes('svg')) {
-                mediaHeaders.set('content-security-policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
-                mediaHeaders.set('content-disposition', 'inline');
-              }
+              mediaHeaders.set('content-type', body.httpMetadata?.contentType || 'application/octet-stream');
               mediaHeaders.set('etag', body.httpEtag);
               mediaHeaders.set('accept-ranges', 'bytes');
               mediaHeaders.set('x-content-type-options', 'nosniff');
@@ -508,7 +700,8 @@ export default {
       } else {
         try {
           let q = 'select=key,value&or=(key.like.public_%,key.like.ad_%)';
-          const supRes = await fetch(`${env.SUPABASE_URL}/rest/v1/site_settings?${q}`, {
+          const sbUrl = (globalThis as any).SUPABASE_URL || env.SUPABASE_URL;
+          const supRes = await fetch(`${sbUrl}/rest/v1/site_settings?${q}`, {
             headers: {
               apikey: svcKey,
               Authorization: `Bearer ${svcKey}`,
@@ -517,7 +710,9 @@ export default {
           if (!supRes.ok && supRes.status >= 500) {
             res = json({ success: true, data: [] });
           } else if (!supRes.ok) {
-            res = err('UPSTREAM', await supRes.text(), supRes.status);
+            // Upstream bodies name tables, columns and constraints; keep them in logs only.
+            console.error('site_settings upstream error', supRes.status, (await supRes.text()).slice(0, 500));
+            res = err('UPSTREAM', 'Upstream request failed', supRes.status);
           } else {
             const text = await supRes.text();
             res = json({ success: true, data: text ? JSON.parse(text) : [] });
@@ -564,10 +759,17 @@ export default {
       res = err('NOT_FOUND', `No route: ${request.method} ${pathname}`, 404);
     }
 
+    // Save idempotency cache if request is a successful mutation with Idempotency-Key
+    if (env.APP_KV && res.ok && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+      ctx.waitUntil(saveIdempotency(request, res, env.APP_KV, authCtx?.userId));
+    }
+
     const resHeaders = new Headers(res.headers);
     for (const [k, v] of Object.entries(c))
       resHeaders.set(k, v as string);
+    resHeaders.set('x-request-id', requestId);
     resHeaders.set('X-Request-Id', requestId);
+    resHeaders.set('x-trace-id', traceId);
     applySecurityHeaders(resHeaders);
 
     const contentType = res.headers.get('Content-Type') || '';
@@ -584,6 +786,17 @@ export default {
       }
       const obj = parsed as Record<string, unknown>;
       if (obj && typeof obj.success === 'boolean') {
+        if (!obj.timestamp || !obj.correlationId) {
+          const augmented = {
+            ...obj,
+            timestamp: obj.timestamp || new Date().toISOString(),
+            correlationId: obj.correlationId || requestId,
+          };
+          return new Response(JSON.stringify(augmented), {
+            status: res.status,
+            headers: resHeaders,
+          });
+        }
         return new Response(bodyText, {
           status: res.status,
           headers: resHeaders,
@@ -595,6 +808,7 @@ export default {
             data: parsed,
             requestId,
             timestamp: new Date().toISOString(),
+            correlationId: requestId,
           }
         : {
             success: false,
@@ -606,8 +820,10 @@ export default {
                 (obj as any)?.error?.message ||
                 res.statusText,
               requestId,
+              ...((obj as any)?.error?.details ? { details: (obj as any).error.details } : {}),
             },
             timestamp: new Date().toISOString(),
+            correlationId: requestId,
           };
       return new Response(JSON.stringify(wrapped), {
         status: res.ok ? 200 : res.status,
@@ -619,6 +835,30 @@ export default {
       status: res.status,
       headers: resHeaders,
     });
+}
+
+export default {
+  async fetch(
+    request: Request,
+    env: Env,
+    ctx: ExecutionContext,
+  ): Promise<Response> {
+    try {
+      return await handleFetch(request, env, ctx);
+    } catch (error) {
+      // Last line of defence: never let the runtime emit a plain-text 500 or leak error details.
+      console.error('unhandled worker error', error instanceof Error ? error.stack ?? error.message : String(error));
+      const headers = new Headers({ 'Content-Type': 'application/json', ...corsHeaders(request.headers.get('Origin')) });
+      applySecurityHeaders(headers);
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: { code: 'INTERNAL_ERROR', message: 'Internal error' },
+          timestamp: new Date().toISOString(),
+        }),
+        { status: 500, headers },
+      );
+    }
   },
 
   async queue(
@@ -647,6 +887,15 @@ export default {
       }
     }
   },
+
+  async scheduled(
+    event: ScheduledEvent,
+    env: Env,
+    ctx: ExecutionContext,
+  ): Promise<void> {
+    const { syncViews } = await import('../../../scripts/redis_sync');
+    await syncViews(env);
+  },
 };
 
 // ponytail: Cloudflare Workflows durable execution handler
@@ -658,3 +907,6 @@ export class LightStoryWorkflow extends WorkflowEntrypoint<Env, { action: string
     return res;
   }
 }
+
+// Durable Object atomic counter class export for Cloudflare Workers runtime
+export { CounterDO } from './do/counter.do';

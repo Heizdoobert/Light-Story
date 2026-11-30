@@ -3,13 +3,16 @@
 import {
   err,
   sbGet,
+  sbGetWithCount,
   sbPost,
   sb,
   sbGetCount,
   handleRes,
+  upstreamError,
   json,
 } from '../utils/supabase-client';
-import { validateBody, sanitizeBody, VALID_STATUSES, isValidUuid } from '../utils/validation';
+import { incrementStoryView } from '../counters';
+import { validateBody, sanitizeBody, VALID_STATUSES, isValidUuid, STORY_ID_PATTERN } from '../utils/validation';
 import { withCache, buildCacheKey, invalidateCache, cachedJson, publicCache } from '../middleware/cache';
 
 const slugify = (value: string) =>
@@ -94,28 +97,10 @@ export async function handleStoriesRequest(
           q += `&or=(${orParts.join(',')})`;
         }
         if (tag) {
-          q += `&tags=like.*${encodeURIComponent(tag)}*`;
+          q += `&tags=ilike.*${encodeURIComponent(tag)}*`;
         }
-        const res = await sbGet('stories_with_tags', q, env, token);
+        const { res, items, total } = await sbGetWithCount('stories_with_tags', q, env, token);
         if (!res.ok) return handleRes(res);
-        const items = await res.json();
-
-        let countQ = `stories_with_tags?status=in.(${allowedStatuses.join(',')})`;
-        const countOrParts: string[] = [];
-        if (keyword) {
-          countOrParts.push(`title.ilike.*${encodeURIComponent(keyword)}*`);
-          countOrParts.push(`author.ilike.*${encodeURIComponent(keyword)}*`);
-        }
-        if (categories.length > 0) {
-          categories.forEach(c => countOrParts.push(`category.ilike.*${encodeURIComponent(c)}*`));
-        }
-        if (countOrParts.length > 0) {
-          countQ += `&or=(${countOrParts.join(',')})`;
-        }
-        if (tag) {
-          countQ += `&tags=like.*${encodeURIComponent(tag)}*`;
-        }
-        const total = await sbGetCount(countQ, env, token);
         return { items, total };
       });
       return cachedJson(data, 60, token);
@@ -129,7 +114,7 @@ export async function handleStoriesRequest(
         const res = await sbGet('stories', `id=eq.${id}&select=*`, env, token);
         const data = await res.json();
         if (!res.ok)
-          return err('SUPABASE_ERROR', JSON.stringify(data), res.status);
+          return upstreamError(res.status, data);
         return Array.isArray(data) ? data[0] || null : data;
       });
       return cachedJson(data, 300, token);
@@ -180,7 +165,7 @@ export async function handleStoriesRequest(
         );
         const data = await res.json();
         if (!res.ok)
-          return err('SUPABASE_ERROR', JSON.stringify(data), res.status);
+          return upstreamError(res.status, data);
         return json(
           Array.isArray(data) ? data[0] || null : data,
         );
@@ -215,7 +200,7 @@ export async function handleStoriesRequest(
       );
       const data = await res.json();
       if (!res.ok)
-        return err('SUPABASE_ERROR', JSON.stringify(data), res.status);
+        return upstreamError(res.status, data);
       return json(
         Array.isArray(data) ? data[0] || null : data,
       );
@@ -275,15 +260,27 @@ export async function handleStoriesRequest(
     }
 
     if (method === 'POST' && pathname === '/stories/views') {
-      const body = (await request.json()) as Record<string, unknown>;
-      if (typeof body.storyId !== 'string' || !body.storyId.trim()) {
+      let body: Record<string, unknown>;
+      try {
+        body = (await request.json()) as Record<string, unknown>;
+      } catch {
+        return err('VALIDATION_ERROR', 'invalid JSON body', 400);
+      }
+      if (typeof body?.storyId !== 'string' || !body.storyId.trim()) {
         return err('VALIDATION_ERROR', 'storyId is required', 422);
+      }
+      const storyId = body.storyId.trim();
+      if (!STORY_ID_PATTERN.test(storyId)) {
+        return err('VALIDATION_ERROR', 'storyId is invalid', 422);
+      }
+      if (env.APP_KV) {
+        return await incrementStoryView(env, storyId);
       }
       const res = await sb(
         '/rest/v1/rpc/increment_story_views',
         {
           method: 'POST',
-          body: JSON.stringify({ story_id_param: body.storyId }),
+          body: JSON.stringify({ story_id_param: storyId }),
         },
         env,
         token,

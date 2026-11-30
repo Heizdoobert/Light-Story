@@ -17,7 +17,6 @@ backend-supabase/supabase/.temp/
 .grapuco/
 .agent/
 agent/
-agent_plugin.json
 *.agents/
 *.agent.md
 *.agent.original.md
@@ -101,6 +100,8 @@ frontend/test-results/
 # Operational scripts (no active references, no CI integration)
 /scripts/*
 !/scripts/doctor.mjs
+!/scripts/redis_sync.ts
+!/scripts/perf/
 .github/copilot-instructions.md
 .opencode/opencode.json
 .opencode/plugins/graphify.js

@@ -1,5 +1,10 @@
 /** Shared Supabase REST client utilities */
 
+import { fetchWithHeaderTimeout } from './fetch-timeout';
+
+/** Upper bound (time to response headers) for a Supabase REST call so a stalled upstream cannot hold the request until the platform limit. */
+export const SUPABASE_TIMEOUT_MS = 15000;
+
 export function recordAnalyticsEngineEvent(
   env: Env,
   event: {
@@ -29,6 +34,31 @@ function err(code: string, message: string, status: number): Response {
   return Response.json({ success: false, error: { code, message } }, { status });
 }
 
+export function safeUpstreamMessage(status: number, body: unknown): string {
+  if (status >= 500) return 'Upstream service error';
+  let parsed = body;
+  if (typeof parsed === 'string') {
+    try { parsed = JSON.parse(parsed); } catch { parsed = null; }
+  }
+  const code = parsed && typeof parsed === 'object' && 'code' in parsed ? parsed.code : undefined;
+  if (code === '23505') return 'Conflict: resource already exists';
+  if (code === '23503') return 'Invalid reference';
+  if (code === '23514' || code === '22P02') return 'Invalid input';
+  // 'Unauthorized' matches the frontend error-utils session-expired mapping.
+  if (status === 401) return 'Unauthorized';
+  if (status === 403) return 'Forbidden';
+  if (status === 404) return 'Not found';
+  return 'Request failed';
+}
+
+export function upstreamError(status: number, body: unknown): Response {
+  let raw: string;
+  try { raw = typeof body === 'string' ? body : JSON.stringify(body) ?? String(body); }
+  catch { raw = String(body); }
+  console.error('[Supabase] Upstream error:', raw.slice(0, 500));
+  return err('SUPABASE_ERROR', safeUpstreamMessage(status, body), status);
+}
+
 function authToken(h: Headers): string | null {
   const a = h.get('Authorization');
   if (a?.startsWith('Bearer ')) return a.slice(7);
@@ -55,7 +85,8 @@ async function sb(
     const pref = (opts.headers as Record<string, string>).Prefer;
     if (pref) h.set('Prefer', pref);
   }
-  return fetch(`${env.SUPABASE_URL}${path}`, { ...opts, headers: h });
+  const baseUrl = (globalThis as any).SUPABASE_URL || env.SUPABASE_URL;
+  return fetchWithHeaderTimeout(`${baseUrl}${path}`, { ...opts, headers: h }, SUPABASE_TIMEOUT_MS);
 }
 
 async function sbGet(
@@ -65,6 +96,41 @@ async function sbGet(
   token?: string | null,
 ): Promise<Response> {
   return sb(`/rest/v1/${table}?${q}`, { method: 'GET' }, env, token);
+}
+
+async function sbGetWithCount(
+  table: string,
+  q: string,
+  env: Env,
+  token?: string | null,
+): Promise<{ res: Response; items: any[]; total: number }> {
+  const res = await sb(
+    `/rest/v1/${table}?${q}`,
+    {
+      method: 'GET',
+      headers: { Prefer: 'count=exact' },
+    },
+    env,
+    token,
+  );
+  if (!res.ok) {
+    return { res, items: [], total: 0 };
+  }
+  const range = res.headers.get('content-range') || res.headers.get('Content-Range');
+  let items: any[] = [];
+  try {
+    const text = await res.text();
+    const parsed = text ? JSON.parse(text) : [];
+    items = Array.isArray(parsed) ? parsed : [];
+  } catch {
+    items = [];
+  }
+  let total = items.length;
+  if (range) {
+    const match = range.match(/\/(\d+)$/);
+    if (match) total = parseInt(match[1], 10);
+  }
+  return { res, items, total };
 }
 
 async function sbPost(
@@ -148,13 +214,14 @@ async function sbGetCount(
       ? `Bearer ${token}`
       : `Bearer ${env.SUPABASE_ANON_KEY}`,
   );
-  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/${q}`, {
+  const baseUrl = (globalThis as any).SUPABASE_URL || env.SUPABASE_URL;
+  const res = await fetchWithHeaderTimeout(`${baseUrl}/rest/v1/${q}`, {
     method: 'HEAD',
     headers: {
       ...Object.fromEntries((h as any).entries()),
       Prefer: 'count=exact',
     },
-  });
+  }, SUPABASE_TIMEOUT_MS);
   if (!res.ok) return 0;
   const range = res.headers.get('content-range');
   if (range) {
@@ -180,7 +247,8 @@ async function sbAdmin(
     const pref = (opts.headers as Record<string, string>).Prefer;
     if (pref) h.set('Prefer', pref);
   }
-  return fetch(`${env.SUPABASE_URL}${path}`, { ...opts, headers: h });
+  const baseUrl = (globalThis as any).SUPABASE_URL || env.SUPABASE_URL;
+  return fetchWithHeaderTimeout(`${baseUrl}${path}`, { ...opts, headers: h }, SUPABASE_TIMEOUT_MS);
 }
 
 async function sbAdminGet(
@@ -254,13 +322,14 @@ async function sbAdminGetCount(
   const h = new Headers();
   h.set('apikey', env.SUPABASE_SERVICE_KEY);
   h.set('Authorization', `Bearer ${env.SUPABASE_SERVICE_KEY}`);
-  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/${q}`, {
+  const baseUrl = (globalThis as any).SUPABASE_URL || env.SUPABASE_URL;
+  const res = await fetchWithHeaderTimeout(`${baseUrl}/rest/v1/${q}`, {
     method: 'HEAD',
     headers: {
       ...Object.fromEntries((h as any).entries()),
       Prefer: 'count=exact',
     },
-  });
+  }, SUPABASE_TIMEOUT_MS);
   if (!res.ok) return 0;
   const range = res.headers.get('content-range');
   if (range) {
@@ -270,23 +339,10 @@ async function sbAdminGetCount(
   return 0;
 }
 
-const SENSITIVE_PATTERNS = [
-  /\b(?:password|secret|token|key)\s*[:=]\s*\S+/gi,
-];
-
-function sanitizeMessage(msg: string): string {
-  let clean = msg;
-  for (const p of SENSITIVE_PATTERNS) {
-    clean = clean.replace(p, '$1: [REDACTED]');
-  }
-  if (clean.length > 500) clean = clean.slice(0, 500) + '...';
-  return clean;
-}
-
 async function handleRes(res: Response): Promise<Response> {
   if (!res.ok) {
     const text = await res.text();
-    return err('SUPABASE_ERROR', sanitizeMessage(text), res.status);
+    return upstreamError(res.status, text);
   }
   const text = await res.text();
   if (!text) return json({ success: true });
@@ -299,6 +355,7 @@ export {
   authToken,
   sb,
   sbGet,
+  sbGetWithCount,
   sbPost,
   sbPatch,
   sbDelete,

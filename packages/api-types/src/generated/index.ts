@@ -39,6 +39,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/stories/{id}/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Increment story view counter */
+        post: operations["incrementStoryView"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/chapters": {
         parameters: {
             query?: never;
@@ -299,6 +316,8 @@ export interface components {
             timestamp: string;
             /** @description Request correlation ID for tracing */
             correlationId?: string;
+            /** @description Distributed trace ID for tracing */
+            traceId?: string;
         };
         ApiResponse_Empty: components["schemas"]["ApiResponse"] & {
             data?: Record<string, never> | null;
@@ -310,6 +329,7 @@ export interface components {
             /** Format: date-time */
             timestamp: string;
             correlationId?: string;
+            traceId?: string;
         };
         ApiResponse_Story: components["schemas"]["ApiResponse"] & {
             data?: components["schemas"]["Story"];
@@ -666,9 +686,19 @@ export interface components {
             };
         };
     };
-    parameters: never;
+    parameters: {
+        /** @description Unique correlation request ID for distributed tracing */
+        XRequestIdHeader: string;
+        /** @description Distributed trace ID propagating across microservices and edge workers */
+        XTraceIdHeader: string;
+    };
     requestBodies: never;
-    headers: never;
+    headers: {
+        /** @description Correlation request ID echoed in response */
+        "X-Request-Id": string;
+        /** @description Distributed trace ID echoed in response */
+        "X-Trace-Id": string;
+    };
     pathItems: never;
 }
 export type $defs = Record<string, never>;
@@ -749,6 +779,28 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ApiResponse_Story"];
                 };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    incrementStoryView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description View counted successfully */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];

@@ -1,6 +1,7 @@
+import "server-only";
+
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
-import { timingSafeEqual } from "crypto";
 import { createClient as createSessionClient } from "@/lib/api/server";
 
 export type RouteRequester =
@@ -100,18 +101,29 @@ export function isAllowedRouteRole(
   return allowedRoles.includes(role);
 }
 
+/** Compare secrets without an early exit so response timing does not reveal matching prefixes. */
+export function constantTimeEqual(a: string, b: string): boolean {
+  const enc = new TextEncoder();
+  const x = enc.encode(a);
+  const y = enc.encode(b);
+  let diff = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  }
+  return diff === 0;
+}
+
 export async function resolveRouteRequester(
   request: NextRequest,
   options: ResolveRouteRequesterOptions = {},
 ): Promise<RouteRequester> {
   const internalSecret = request.headers.get("x-internal-secret");
-  const configuredSecret = process.env.INTERNAL_ADMIN_SECRET;
-  if (internalSecret && configuredSecret) {
-    const a = Buffer.from(internalSecret);
-    const b = Buffer.from(configuredSecret);
-    if (a.length === b.length && timingSafeEqual(a, b)) {
-      return { ok: true, id: "internal", role: "internal" };
-    }
+  if (
+    internalSecret &&
+    process.env.INTERNAL_ADMIN_SECRET &&
+    constantTimeEqual(internalSecret, process.env.INTERNAL_ADMIN_SECRET)
+  ) {
+    return { ok: true, id: "internal", role: "internal" };
   }
 
   try {

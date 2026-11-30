@@ -9,6 +9,9 @@
     "backend-supabase"
   ],
   "scripts": {
+    "test": "npm --prefix frontend run test:run && npm --prefix workers/kv-worker test",
+    "ci:full": "npm --prefix packages/ui run test:unit && npm --prefix frontend run test:security && npm --prefix frontend run test:e2e:comic-upload",
+
     "prepush:security": "npm audit --audit-level=high && echo 'Security check passed' || (echo 'Security issues detected – aborting push.' && exit 1)",
     "prepare": "husky install || true",
     "agent:cli": "python3 -m agent_system",
@@ -27,6 +30,7 @@
     "healthcheck": "node scripts/doctor.mjs",
     "postinstall": "node -e \"try{require('fs').rmSync('node_modules/light-story-workspace',{recursive:true,force:true})}catch(e){}\"",
     "generate:types": "npm --prefix packages/api-types run generate",
+    "lint:api": "npx --yes swagger-cli validate packages/api-types/openapi.yaml",
     "docker:build": "docker compose --env-file docker-local.env down --rmi all --volumes && docker system prune -af --volumes && docker compose --env-file docker-local.env build --no-cache && docker compose --env-file docker-local.env up -d",
     "docker:up": "docker compose --env-file docker-local.env up -d",
     "docker:local": "powershell -ExecutionPolicy Bypass -File docker-local.ps1",
@@ -76,13 +80,13 @@
     "zod": "4.6.7",
     "happy-dom": "21.0.4",
     "sharp": "0.35.5",
-    "@hono/node-server": "2.1.5",
+    "@hono/node-server": "2.1.9",
     "next": {
       "postcss": "8.5.25",
       "sharp": "0.35.5"
     },
     "@modelcontextprotocol/sdk": {
-      "@hono/node-server": "2.1.5"
+      "@hono/node-server": "2.1.9"
     }
   },
   "resolutions": {
