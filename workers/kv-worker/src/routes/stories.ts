@@ -94,13 +94,13 @@ export async function handleStoriesRequest(
           q += `&or=(${orParts.join(',')})`;
         }
         if (tag) {
-          q += `&tags=ilike.*${encodeURIComponent(tag)}*`;
+          q += `&tags=like.*${encodeURIComponent(tag)}*`;
         }
-        const res = await sbGet('stories', q, env, token);
+        const res = await sbGet('stories_with_tags', q, env, token);
         if (!res.ok) return handleRes(res);
         const items = await res.json();
 
-        let countQ = `stories?status=in.(${allowedStatuses.join(',')})`;
+        let countQ = `stories_with_tags?status=in.(${allowedStatuses.join(',')})`;
         const countOrParts: string[] = [];
         if (keyword) {
           countOrParts.push(`title.ilike.*${encodeURIComponent(keyword)}*`);
@@ -113,7 +113,7 @@ export async function handleStoriesRequest(
           countQ += `&or=(${countOrParts.join(',')})`;
         }
         if (tag) {
-          countQ += `&tags=ilike.*${encodeURIComponent(tag)}*`;
+          countQ += `&tags=like.*${encodeURIComponent(tag)}*`;
         }
         const total = await sbGetCount(countQ, env, token);
         return { items, total };

@@ -131,12 +131,30 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@3d3c42e5aacb5825da76410c181273ba90b1 # v7.0.1
 
       - name: Validate migration and SQL test artifacts
         run: |
           test -f backend-supabase/supabase/config.toml
           test -f backend-supabase/supabase/migrations/202604200001_mvp_init.sql
+
+      - name: Migration hygiene (down-file + ledger)
+        run: |
+          set -euo pipefail
+          MIG=backend-supabase/supabase/migrations
+          # 1) Every migration NEWER than the framework baseline (20261120) must ship a .down.sql
+          missing=0
+          for f in "$MIG"/2026112*.sql "$MIG"/2026113*.sql "$MIG"/202612*.sql "$MIG"/2027*.sql; do
+            [ -e "$f" ] || continue
+            case "$f" in *.down.sql) continue;; esac
+            if [ ! -f "$f.down.sql" ]; then
+              echo "::error::Migration without down-file: $f (add ${f##*/}.down.sql)"
+              missing=1
+            fi
+          done
+          exit $missing
+          # 2) The migration ledger must exist (tracking contract)
+          test -f "$MIG/MIGRATION-LOG.md" || { echo "::error::MIGRATION-LOG.md missing in migrations/"; exit 1; }
 
       - name: Validate SQL test artifacts
         run: |

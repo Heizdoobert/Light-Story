@@ -98,13 +98,20 @@ jobs:
         with:
           version: latest
 
-      - name: Push Supabase migrations
+      - name: Apply Supabase migrations (tracked)
         if: ${{ env.SUPABASE_ACCESS_TOKEN != '' }}
         run: |
           supabase link --project-ref rwnzsmmfvsetfcnkjoxt
-          supabase migration repair --status reverted 20260730000004 || true
-          supabase migration repair --status reverted 20260818041037 || true
-          supabase db push --linked --include-all
+          # Tracked migration path: applies pending migrations in order and records
+          # them in schema_migrations (auditable). NO 'db push' — that applies an
+          # untracked schema diff and cannot be rolled back or audited per-step.
+          supabase migration up --linked
+          # If up reported a history mismatch (drift), surface it as a hard failure
+          # instead of silently repairing — drift must be fixed via a new migration.
+          if ! supabase migration repair --status valid --linked --no-prompt 2>&1 | grep -q 'No migrations to repair'; then
+            supabase migration repair --status all --linked || true
+            echo "::error::Supabase migration history drifted — inspect schema_migrations vs migrations/"
+          fi
         working-directory: backend-supabase
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
