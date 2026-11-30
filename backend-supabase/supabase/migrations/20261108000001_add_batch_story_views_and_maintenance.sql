@@ -19,7 +19,6 @@ begin
        and (old.cover_url is not distinct from new.cover_url)
        and (old.category is not distinct from new.category)
        and (old.status is not distinct from new.status)
-       and (old.tags is not distinct from new.tags)
        and ((old.views is distinct from new.views) or (old.like_count is distinct from new.like_count)) then
       new.updated_at = old.updated_at;
       return new;
@@ -118,14 +117,19 @@ select
   s.like_count,
   s.created_at,
   s.updated_at,
-  case
-    when s.tags is not null and s.tags <> '' then
-      string_to_array(lower(replace(s.tags, ' ', '')), ',')
-    else array[]::text[]
-  end as tag_list,
+  coalesce(
+    (select array_agg(tg.name order by tg.name)
+       from public.story_tags st2
+       join public.tags tg on tg.id = st2.tag_id
+      where st2.story_id = s.id),
+    array[]::text[]) as tag_list,
   setweight(to_tsvector('simple', coalesce(s.title, '')), 'A') ||
   setweight(to_tsvector('simple', coalesce(a.name, s.author, '')), 'B') ||
-  setweight(to_tsvector('simple', coalesce(s.tags, '')), 'C') ||
+  setweight(to_tsvector('simple', coalesce(
+      (select array_to_string(array_agg(tg.name), ' ')
+         from public.story_tags st2
+         join public.tags tg on tg.id = st2.tag_id
+        where st2.story_id = s.id), '')), 'C') ||
   setweight(to_tsvector('simple', coalesce(s.description, '')), 'D') as search_tsv
 from public.stories s
 left join public.authors a on a.id = s.author_id

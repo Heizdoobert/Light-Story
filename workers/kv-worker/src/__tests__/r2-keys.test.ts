@@ -7,6 +7,9 @@ import {
   MAX_PAGE_UPLOAD_BYTES,
   pageNumberFromForm,
   validateUploadBatch,
+  getStoryChaptersPrefix,
+  getChapterPrefix,
+  isValidPrefixForDeletion,
 } from '../utils/r2-keys';
 
 const uuid8 = '[0-9a-f]{8}';
@@ -128,3 +131,25 @@ describe('validateUploadBatch', () => {
     expect(validateUploadBatch([{ size: 1, type: '', name: 'scan.tiff' }])).toBeNull();
   });
 });
+
+describe('prefix helpers & safe deletion guards', () => {
+  it('generates correct prefix for story chapters and single chapters', () => {
+    expect(getStoryChaptersPrefix('comic-123')).toBe('chapters/comic-123/');
+    expect(getChapterPrefix('comic-123', 5)).toBe('chapters/comic-123/chapter-5/');
+  });
+
+  it('validates safe prefixes for deletion and rejects dangerous inputs', () => {
+    expect(isValidPrefixForDeletion('covers/123e4567-e89b-12d3-a456-426614174000.webp')).toBe(true);
+    expect(isValidPrefixForDeletion('chapters/123e4567-e89b-12d3-a456-426614174000/')).toBe(true);
+    expect(isValidPrefixForDeletion('chapters/comic-123/chapter-5/')).toBe(true);
+
+    expect(isValidPrefixForDeletion('')).toBe(false);
+    expect(isValidPrefixForDeletion('   ')).toBe(false);
+    expect(isValidPrefixForDeletion('/')).toBe(false);
+    expect(isValidPrefixForDeletion('covers')).toBe(false);
+    expect(isValidPrefixForDeletion('covers/')).toBe(false);
+    expect(isValidPrefixForDeletion('chapters/')).toBe(false);
+    expect(isValidPrefixForDeletion('../covers/hack')).toBe(false);
+  });
+});
+

@@ -99,7 +99,7 @@ export async function handleStoriesRequest(
         if (tag) {
           q += `&tags=ilike.*${encodeURIComponent(tag)}*`;
         }
-        const { res, items, total } = await sbGetWithCount('stories', q, env, token);
+        const { res, items, total } = await sbGetWithCount('stories_with_tags', q, env, token);
         if (!res.ok) return handleRes(res);
         return { items, total };
       });

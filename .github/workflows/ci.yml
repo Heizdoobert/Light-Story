@@ -28,6 +28,48 @@ jobs:
       - run: npm ci
       - run: npm --prefix frontend run test:security
 
+  backend-supabase:
+    name: Backend Structure Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aacb5825da76410c181273ba90b1 # v7.0.1
+
+      - name: Validate migration and SQL test artifacts
+        run: |
+          test -f backend-supabase/supabase/config.toml
+          test -f backend-supabase/supabase/migrations/202604200001_mvp_init.sql
+
+      - name: Migration hygiene (rollback-file + ledger)
+        run: |
+          set -euo pipefail
+          MIG=backend-supabase/supabase/migrations
+          ROLLBACK="$MIG/rollback"
+          # Convention (Supabase runner applies EVERY <timestamp>_name.sql in the
+          # root, so down/rollback scripts must live in migrations/rollback/ —
+          # verified: a sibling *.down.sql at the root is treated as a SEPARATE
+          # migration and breaks schema_migrations PK).
+          # 1) Every migration NEWER than the framework baseline (20260504) must ship a rollback file.
+          missing=0
+          for f in "$MIG"/20260504*.sql "$MIG"/2026112*.sql "$MIG"/2026113*.sql "$MIG"/202612*.sql "$MIG"/2027*.sql; do
+            [ -e "$f" ] || continue
+            if [ ! -f "$ROLLBACK/${f##*/}" ]; then
+              echo "::error::Migration without rollback: $f (add rollback/${f##*/})"
+              missing=1
+            fi
+          done
+          # 2) The migration ledger must exist (tracking contract)
+          if [ ! -f "$MIG/MIGRATION-LOG.md" ]; then
+            echo "::error::MIGRATION-LOG.md missing in migrations/"
+            missing=1
+          fi
+          exit $missing
+
+      - name: Validate SQL test artifacts
+        run: |
+          test -f backend-supabase/supabase/tests/rls_smoke.sql
+          test -f backend-supabase/supabase/tests/rpc_smoke.sql
+
   e2e-comic:
     runs-on: ubuntu-latest
     needs: server-security

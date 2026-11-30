@@ -8,6 +8,7 @@ export const supabaseWebhookSchema = z
     schema: z.string().optional(),
     record: z.unknown().optional(),
     old: z.unknown().optional(),
+    old_record: z.unknown().optional(),
     columns: z.array(z.string()).optional(),
   })
   .passthrough();
