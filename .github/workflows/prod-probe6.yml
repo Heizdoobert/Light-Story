@@ -1,0 +1,25 @@
+name: Prod Ledger Membership Probe (read-only)
+on:
+  push:
+    branches: [preview]
+    paths:
+      - '.github/workflows/prod-probe6.yml'
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Which pending versions are in the ledger? (SELECT only)
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          REF: rwnzsmmfvsetfcnkjoxt
+        run: |
+          set -uo pipefail
+          B="https://api.supabase.com/v1/projects/$REF"
+          H="Authorization: Bearer $SUPABASE_ACCESS_TOKEN"
+          for v in 20260504000000 20261016000001 20261016000002 20261020000001 20261020000002 20261104000001 20261104000002 20261105000001 20261105000002 20261105000003 20261108000001 20261110000001 20261130000001; do
+            n=$(curl -sS -H "$H" -H 'Content-Type: application/json' -X POST "$B/database/query" \
+                 -d "{\"query\":\"select count(*) as n from supabase_migrations.schema_migrations where version='$v'\"}" | python3 -c 'import sys,json;print(json.load(sys.stdin)[0]["n"])' 2>/dev/null)
+            echo "IN_LEDGER[$v] = $n"
+          done
+          echo "DONE"
