@@ -11,6 +11,8 @@ import {
 } from '../utils/supabase-client';
 import { encryptField, decryptField } from '../utils/encryption';
 import { withCache, buildCacheKey, invalidateCache, publicCache, cachedJson, storyCachePrefixes } from '../middleware/cache';
+import { cdnSafeTtl } from '../config/cache-config';
+import { purgeCloudflareEdge } from '../middleware/cdn-purge';
 import { parsePagination, listEnvelope, pageOffset } from '../api/pagination';
 import { parseSort, filterValue } from '../api/sort-filter';
 import {
@@ -66,7 +68,7 @@ export async function handleComicsRequest(
       const order = parseSort(rawSort, sortAllowlist, 'newest');
 
       const cacheKey = buildCacheKey('comics:list', { keyword, sort: rawSort, page, pageSize });
-      const data = await withCache(publicCache(env, token), cacheKey, { ttlSec: 60 }, async () => {
+      const data = await withCache(publicCache(env, token), cacheKey, { ttlSec: cdnSafeTtl(60) }, async () => {
         const offset = pageOffset(page, pageSize);
 
         let q = `select=id,title,author,description,cover_url,category,status,views,created_at,updated_at&status=neq.archived&order=${order}&limit=${pageSize}&offset=${offset}`;
@@ -85,7 +87,7 @@ export async function handleComicsRequest(
       const id = pathname.split('/')[2];
       if (!isValidUuid(id))
         return err('VALIDATION_ERROR', 'Invalid comic id', 400);
-      const data = await withCache(publicCache(env, token), `comic:${id}`, { ttlSec: 300 }, async () => {
+      const data = await withCache(publicCache(env, token), `comic:${id}`, { ttlSec: cdnSafeTtl(300) }, async () => {
         const res = await sbGet(
           'stories',
           `id=eq.${id}&select=*`,
@@ -141,7 +143,10 @@ export async function handleComicsRequest(
       const res = await sbPost('stories', payload, env, token);
       // F-1/F-2: shared invalidation set — both list caches, categories,
       // recommendations, and the admin dashboard overview.
-      if (res.ok) await invalidateCache(env.APP_KV, storyCachePrefixes());
+      if (res.ok) {
+        await invalidateCache(env.APP_KV, storyCachePrefixes());
+        await purgeCloudflareEdge(new URL(request.url).hostname);
+      }
       return handleRes(res);
     }
 
@@ -167,7 +172,7 @@ export async function handleComicsRequest(
       const comicId = pathname.split('/')[2];
       if (!isValidUuid(comicId))
         return err('VALIDATION_ERROR', 'Invalid comic id', 400);
-      const data = await withCache(publicCache(env, token), `chapters:${comicId}`, { ttlSec: 120 }, async () => {
+      const data = await withCache(publicCache(env, token), `chapters:${comicId}`, { ttlSec: cdnSafeTtl(120) }, async () => {
         const res = await sbGet(
           'chapters',
           `story_id=eq.${comicId}&select=id,story_id,chapter_number,title,content,created_at,updated_at&order=chapter_number.asc`,
@@ -264,7 +269,7 @@ export async function handleComicRecommendations(
   }
 
   const cacheKey = `recs:${comicId || 'generic'}:${limit}`;
-  const data = await withCache(publicCache(env, token), cacheKey, { ttlSec: 300 }, async () => {
+  const data = await withCache(publicCache(env, token), cacheKey, { ttlSec: cdnSafeTtl(300) }, async () => {
 
   if (!comicId) {
     // Return generic recommendations (top viewed/liked) if no comicId is provided
