@@ -109,33 +109,49 @@ returns table (
   progress_percent int,
   updated_at timestamptz
 )
-language sql
+language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = public, app_private, pg_temp
 stable
 as $$
-  select
-    s.id as comic_id,
-    s.title,
-    s.cover_url,
-    rh.chapter_id as last_read_chapter_id,
-    rh.chapter_number::int as last_read_chapter_number,
-    coalesce(c_count.total, 0) as total_chapters,
-    case
-      when coalesce(c_count.total, 0) = 0 then 0
-      else least(100, greatest(0, round((rh.chapter_number::numeric / c_count.total::numeric) * 100)))::int
-    end as progress_percent,
-    rh.updated_at
-  from public.reading_history rh
-  inner join public.stories s on s.id::text = rh.comic_id
-  left join lateral (
-    select count(*) as total
-    from public.chapters c
-    where c.story_id::text = rh.comic_id
-  ) c_count on true
-  where rh.user_id = p_user_id
-  order by rh.updated_at desc
-  limit 20;
+declare
+  v_target_user_id uuid := p_user_id;
+begin
+  -- IDOR guard (audit 6d/6e/6l): the caller must be the target user, or hold
+  -- staff privilege (superadmin/admin/employee). A cross-user request is a
+  -- security event -> FORBIDDEN (PostgREST returns 403 with this message and
+  -- the server log records it — that IS the durable, structured signal; we do
+  -- NOT insert into audit_logs here because Postgres cannot commit a row and
+  -- then raise in the same RPC transaction — the row would roll back).
+  if v_target_user_id != auth.uid()
+     and not app_private.has_role(array['superadmin', 'admin', 'employee']::text[]) then
+    raise exception 'FORBIDDEN: You cannot view reading progress for other users';
+  end if;
+
+  return query
+    select
+      s.id as comic_id,
+      s.title,
+      s.cover_url,
+      rh.chapter_id as last_read_chapter_id,
+      rh.chapter_number::int as last_read_chapter_number,
+      coalesce(c_count.total, 0) as total_chapters,
+      case
+        when coalesce(c_count.total, 0) = 0 then 0
+        else least(100, greatest(0, round((rh.chapter_number::numeric / c_count.total::numeric) * 100)))::int
+      end as progress_percent,
+      rh.updated_at
+    from public.reading_history rh
+    inner join public.stories s on s.id::text = rh.comic_id
+    left join lateral (
+      select count(*) as total
+      from public.chapters c
+      where c.story_id::text = rh.comic_id
+    ) c_count on true
+    where rh.user_id = v_target_user_id
+    order by rh.updated_at desc
+    limit 20;
+end;
 $$;
 
 revoke all on function public.get_user_reading_progress(uuid) from public, anon;
