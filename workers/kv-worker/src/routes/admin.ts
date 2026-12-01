@@ -25,6 +25,7 @@ import {
   identifierFilter,
   ValidationFailure,
 } from '../utils/validation';
+import { parsePagination, pageOffset, parseLimit } from '../api/pagination';
 import {
   buildUploadKey,
   isAllowedUploadFolder,
@@ -33,8 +34,6 @@ import {
 import { getInfrastructurePayload } from '../utils/infra';
 import { classifyR2Get, conditionalGetOptions } from '../utils/r2-conditional';
 import { invalidateCache, storyCachePrefixes, adminDashboardCachePrefixes, l1Cache } from '../middleware/cache';
-
-const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
 const slugify = (value: string) =>
   value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').replace(/-{2,}/g, '-');
@@ -292,9 +291,8 @@ export async function handleAdminRequest(
     }
 
     if (method === 'GET' && path === '/admin/audit') {
-      const page = clamp(parseInt(url.searchParams.get('page') || '1') || 1, 1, 100000);
-      const pageSize = clamp(parseInt(url.searchParams.get('pageSize') || '50') || 50, 1, 200);
-      const offset = (page - 1) * pageSize;
+      const { page, limit: pageSize } = parsePagination(url, { defaultLimit: 50, maxLimit: 200 });
+      const offset = pageOffset(page, pageSize);
       const q = `select=id,action,actor_user_id,target_email,metadata,created_at&order=created_at.desc&limit=${pageSize}&offset=${offset}`;
       const res = await sbGet('admin_audit_logs', q, env, token);
       if (!res.ok) return handleRes(res);
@@ -319,7 +317,7 @@ export async function handleAdminRequest(
     }
 
     if (method === 'GET' && path === '/admin/notifications') {
-      const pageSize = clamp(parseInt(url.searchParams.get('pageSize') || '20') || 20, 1, 50);
+      const pageSize = parseLimit(url, 20, 50);
       const q = `select=id,user_id,action,entity_type,entity_id,metadata,created_at&order=created_at.desc&limit=${pageSize}`;
       const res = await sbGet('audit_logs', q, env, token);
       if (!res.ok) {
@@ -871,12 +869,8 @@ export async function handleAdminRequest(
     }
 
     if (method === 'GET' && path === '/admin/profiles') {
-      const page = Math.max(
-        1,
-        parseInt(url.searchParams.get('page') || '1'),
-      );
-      const pageSize = clamp(parseInt(url.searchParams.get('pageSize') || '50'), 1, 100);
-      const offset = (page - 1) * pageSize;
+      const { page, limit: pageSize } = parsePagination(url, { defaultLimit: 50, maxLimit: 100 });
+      const offset = pageOffset(page, pageSize);
       const q = `select=id,email,role,full_name,created_at&order=created_at.desc&limit=${pageSize}&offset=${offset}`;
       const res = await sbGet('profiles', q, env, token);
       return handleRes(res);
