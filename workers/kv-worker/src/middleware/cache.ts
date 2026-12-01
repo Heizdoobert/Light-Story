@@ -221,7 +221,13 @@ export function publicCache(env: Env, token: string | null): KVNamespace | undef
  * knows which story changed.
  */
 export function storyCachePrefixes(storyId?: string | null): string[] {
-  const prefixes = ['cache:stories:list', 'cache:comics:list', 'admin:analytics:dashboard:overview'];
+  const prefixes = [
+    'cache:stories:list',
+    'cache:comics:list',
+    'cache:categories',
+    'cache:recs',
+    'admin:analytics:dashboard:overview',
+  ];
   if (storyId) {
     prefixes.push(
       `cache:story:${storyId}`,
