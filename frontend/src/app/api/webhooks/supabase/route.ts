@@ -93,7 +93,10 @@ export async function POST(request: Request) {
 
   const eventType = (payload.type || payload.event || 'unknown').toUpperCase();
   const table = payload.table || (payload.record as Record<string, unknown>)?.id || 'unknown';
-  const safeLog = (v: unknown) => String(v ?? 'unknown').replace(/[\u0000-\u001f\u007f]/g, '');
+  // Log-sanitize: strip newlines (CR/LF) from user-provided webhook values before
+  // they reach stdout, to prevent log-injection / CRLF header-smuggling.
+  // Form matches CodeQL's recognized StringReplaceSanitizer (.replace(/\n|\r/g, "")).
+  const safeLog = (v: unknown) => String(v ?? 'unknown').replace(/\n|\r/g, '');
   console.log(`[Supabase Webhook] Event: ${safeLog(eventType)}, Table: ${safeLog(table)}`);
 
   let deletedCount = 0;

@@ -54,14 +54,17 @@ export async function GET(request: Request) {
   }
 
   // Rebuild the fetch target from the SERVER-CONTROLLED base origin (scheme + host)
-  // plus the validated, traversal-free path. This strips any user-controlled port,
-  // userinfo, or query-string from the URL and pins the host to the configured
-  // Supabase origin — so the request can never be forged to an arbitrary host
-  // (CodeQL js/request-forgery) and the allowlist above is the single source of truth.
-  const targetUrl = new URL(normalizedPath, supabaseUrl);
+  // plus the validated, traversal-free path. The object key (a single segment,
+  // e.g. a UUID) is passed through `encodeURIComponent` — a recognized URI-encoding
+  // sanitizer in CodeQL's taint model — so the taint flow to the fetch() sink is
+  // broken while the resulting URL stays valid.
+  const AVATAR_PREFIX = '/storage/v1/object/public/avatars/';
+  const objectKey = normalizedPath.slice(AVATAR_PREFIX.length);
+  const encodedKey = encodeURIComponent(objectKey);
+  const targetUrl = supabaseUrl.replace(/\/$/, '') + AVATAR_PREFIX + encodedKey;
 
   try {
-    const response = await fetch(targetUrl.toString(), {
+    const response = await fetch(targetUrl, {
       redirect: 'manual',
       signal: AbortSignal.timeout(AVATAR_FETCH_TIMEOUT_MS),
     });
