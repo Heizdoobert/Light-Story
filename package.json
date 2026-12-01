@@ -40,7 +40,7 @@
     "cocoindex": "npm --prefix frontend run cocoindex"
   },
   "devDependencies": {
-    "vite": "^6.4.5",
+    "vite": "^8.3.6",
     "@cloudflare/workers-types": "^4.20260625.1",
     "@supabase/supabase-js": "^2.106.1",
     "@types/node": "^26.6.6",
