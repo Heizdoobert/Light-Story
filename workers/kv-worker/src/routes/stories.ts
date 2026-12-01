@@ -6,7 +6,6 @@ import {
   sbGetWithCount,
   sbPost,
   sb,
-  sbGetCount,
   handleRes,
   upstreamError,
   json,

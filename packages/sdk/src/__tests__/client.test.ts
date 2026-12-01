@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { HttpClient } from '../client';
-import { GatewayError, SdkTimeoutError, SdkNetworkError } from '../errors';
+import { GatewayError, SdkTimeoutError } from '../errors';
 import { SdkLogger } from '../types';
 
 describe('HttpClient', () => {

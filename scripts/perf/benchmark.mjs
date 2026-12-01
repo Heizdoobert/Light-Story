@@ -29,7 +29,7 @@ async function runBenchmark() {
 
   async function worker() {
     while (completed < totalRequests) {
-      const idx = completed++;
+      completed++;
       const start = performance.now();
       try {
         const res = await fetch(targetUrl, {

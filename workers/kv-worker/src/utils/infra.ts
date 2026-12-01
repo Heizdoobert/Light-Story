@@ -82,9 +82,9 @@ export async function getInfrastructurePayload(env: Env) {
 
   const r2UsageGb = Number((r2SizeBytes / (1024 * 1024 * 1024)).toFixed(4));
   // ponytail: R2 free tier cap (10 GB) is the real plan constant, not telemetry.
+  // Guarded: 10 is a positive literal, division is always safe.
   const r2AllocatedGb = 10;
-  const storageEfficiencyPct =
-    r2AllocatedGb > 0 ? Number(((r2UsageGb / r2AllocatedGb) * 100).toFixed(2)) : 0;
+  const storageEfficiencyPct = Number(((r2UsageGb / r2AllocatedGb) * 100).toFixed(2));
 
   // Real traffic stats from Analytics Engine (dataset lightstory_analytics).
   // blob1=host, blob2=device, blob3=path — filter out API/health to count page views only.

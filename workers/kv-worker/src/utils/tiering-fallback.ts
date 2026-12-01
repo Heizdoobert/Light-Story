@@ -32,8 +32,12 @@ export async function handleTieringFallback({
     return { found: false };
   }
 
-  const cleanBase = gdriveFallbackUrl.replace(/\/+$/, '');
-  const cleanKey = key.replace(/^\/+/, '');
+  // Trim leading/trailing slashes without repeated-quantifier regex
+  // (CodeQL js/polynomial-redos). Equivalent to the previous `\/+$` / `^\/+` replaces.
+  let cleanBase = gdriveFallbackUrl;
+  while (cleanBase.endsWith('/')) cleanBase = cleanBase.slice(0, -1);
+  let cleanKey = key;
+  while (cleanKey.startsWith('/')) cleanKey = cleanKey.slice(1);
   const targetUrl = `${cleanBase}/${cleanKey}`;
 
   try {

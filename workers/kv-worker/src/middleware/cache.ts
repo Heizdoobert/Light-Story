@@ -4,7 +4,7 @@ import { json } from '../utils/supabase-client';
 import { l1Cache, IsolateL1Cache } from './isolate-l1-cache';
 
 // import cache config constants
-import { DEFAULT_TTL_SEC, MAX_TTL_SEC, CACHE_CONTROL_PUBLIC } from "../config/cache-config";
+import { CACHE_CONTROL_PUBLIC } from "../config/cache-config";
 
 export { l1Cache, IsolateL1Cache };
 

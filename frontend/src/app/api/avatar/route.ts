@@ -53,8 +53,15 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'URL not allowed' }, { status: 403 });
   }
 
+  // Rebuild the fetch target from the SERVER-CONTROLLED base origin (scheme + host)
+  // plus the validated, traversal-free path. This strips any user-controlled port,
+  // userinfo, or query-string from the URL and pins the host to the configured
+  // Supabase origin — so the request can never be forged to an arbitrary host
+  // (CodeQL js/request-forgery) and the allowlist above is the single source of truth.
+  const targetUrl = new URL(normalizedPath, supabaseUrl);
+
   try {
-    const response = await fetch(parsedUrl.toString(), {
+    const response = await fetch(targetUrl.toString(), {
       redirect: 'manual',
       signal: AbortSignal.timeout(AVATAR_FETCH_TIMEOUT_MS),
     });

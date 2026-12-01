@@ -89,14 +89,7 @@ export function useSystemLogsPresenter(): SystemLogsPresenterState {
   }, [page, levelFilter, serviceFilter, searchQuery]);
 
   useEffect(() => {
-    let cancelled = false;
     void fetchLogs();
-    return () => {
-      cancelled = true;
-      if (cancelled) {
-        // no-op cleanup
-      }
-    };
   }, [fetchLogs]);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));

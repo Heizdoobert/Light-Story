@@ -199,7 +199,7 @@ export default function AdminDashboardPage() {
                 >
                   <div
                     className="bg-gradient-to-r from-orange-500 to-amber-400 h-full rounded-full transition-all duration-500"
-                    style={{ width: `${loading ? 0 : r2UsagePct}%` }}
+                    style={{ width: `${r2UsagePct}%` }}
                   />
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400">

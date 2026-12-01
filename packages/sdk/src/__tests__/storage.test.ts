@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { GatewayClient } from '../index';
-import { StorageManager, DEFAULT_MAX_FILE_SIZE } from '../storage/storage-manager';
+import { DEFAULT_MAX_FILE_SIZE } from '../storage/storage-manager';
 
 describe('StorageManager SDK', () => {
   const baseUrl = 'https://api.light-story.test';

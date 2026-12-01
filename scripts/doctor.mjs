@@ -176,7 +176,6 @@ async function main() {
   totalChecks++;
   
   // Root and Frontend env resolution
-  const rootExample = path.join(rootDir, '.env.example');
   const rootEnv = fs.existsSync(path.join(rootDir, '.env')) 
     ? path.join(rootDir, '.env') 
     : (fs.existsSync(path.join(rootDir, '.env.local')) ? path.join(rootDir, '.env.local') : null);
