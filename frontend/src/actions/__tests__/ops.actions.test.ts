@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { GENERIC_ACTION_ERROR } from '../result';
 import { setMaintenanceMode, maintenanceMode, clearCache, triggerBackup } from '../ops.actions';
 import * as serverApi from '@/lib/api/server';
 import { revalidateTag } from 'next/cache';
@@ -36,7 +37,7 @@ describe('ops.actions server actions', () => {
             error: null,
           }),
         },
-      } as any);
+      } as unknown as Awaited<ReturnType<typeof serverApi.createClient>>);
 
       const mockFetch = vi.fn().mockResolvedValue(
         new Response(JSON.stringify({ success: true }), { status: 200 })
@@ -65,7 +66,7 @@ describe('ops.actions server actions', () => {
             error: null,
           }),
         },
-      } as any);
+      } as unknown as Awaited<ReturnType<typeof serverApi.createClient>>);
 
       const mockFetch = vi.fn().mockResolvedValue(
         new Response(JSON.stringify({ success: true }), { status: 200 })
@@ -79,7 +80,7 @@ describe('ops.actions server actions', () => {
     });
 
     it('returns error when input validation fails', async () => {
-      const res = await setMaintenanceMode({ enabled: 'invalid' as any });
+      const res = await setMaintenanceMode({ enabled: 'invalid' as unknown as boolean });
 
       expect(res.success).toBe(false);
       expect(res.error).toContain('Invalid input');
@@ -97,7 +98,7 @@ describe('ops.actions server actions', () => {
             error: null,
           }),
         },
-      } as any);
+      } as unknown as Awaited<ReturnType<typeof serverApi.createClient>>);
 
       const mockFetch = vi.fn().mockResolvedValue(
         new Response(JSON.stringify({ message: 'Forbidden' }), { status: 403 })
@@ -107,7 +108,7 @@ describe('ops.actions server actions', () => {
       const res = await setMaintenanceMode({ enabled: true });
 
       expect(res.success).toBe(false);
-      expect(res.error).toBe('Forbidden');
+      expect(res.error).toBe(GENERIC_ACTION_ERROR);
       expect(revalidateTag).not.toHaveBeenCalled();
     });
   });
@@ -124,7 +125,7 @@ describe('ops.actions server actions', () => {
             error: null,
           }),
         },
-      } as any);
+      } as unknown as Awaited<ReturnType<typeof serverApi.createClient>>);
 
       const mockFetch = vi.fn().mockResolvedValue(
         new Response(JSON.stringify({ success: true }), { status: 200 })
@@ -152,7 +153,7 @@ describe('ops.actions server actions', () => {
             error: null,
           }),
         },
-      } as any);
+      } as unknown as Awaited<ReturnType<typeof serverApi.createClient>>);
 
       const mockFetch = vi.fn().mockResolvedValue(
         new Response(JSON.stringify({ success: true }), { status: 200 })
@@ -179,7 +180,7 @@ describe('ops.actions server actions', () => {
             error: null,
           }),
         },
-      } as any);
+      } as unknown as Awaited<ReturnType<typeof serverApi.createClient>>);
 
       const mockFetch = vi.fn().mockResolvedValue(
         new Response(JSON.stringify({ success: true }), { status: 200 })

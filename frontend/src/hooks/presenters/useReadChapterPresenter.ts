@@ -161,7 +161,7 @@ export function useReadChapterPresenter(initialData?: ReaderInitialData | null) 
   useEffect(() => {
     try {
       const mode = localStorage.getItem('reader:readingMode');
-      if (mode && ['webtoon', 'single', 'double'].includes(mode)) setReadingMode(mode as any);
+      if (mode && (mode === 'webtoon' || mode === 'single' || mode === 'double')) setReadingMode(mode);
       const b = localStorage.getItem('reader:brightness');
       if (b && !isNaN(Number(b))) setBrightness(Number(b));
     } catch {}
@@ -210,7 +210,7 @@ export function useReadChapterPresenter(initialData?: ReaderInitialData | null) 
           fetchStoryById(comicId).catch(() => null),
           fetchChaptersByStoryId(comicId).catch(() => []),
         ]);
-        if (comicData) setComic(comicData as any);
+        if (comicData) setComic(comicData as unknown as Comic);
 
         const sortedChapters = (chaptersData || []).sort((a, b) => {
           if (a.chapter_number && b.chapter_number)
@@ -224,13 +224,13 @@ export function useReadChapterPresenter(initialData?: ReaderInitialData | null) 
 
         let currentData: Chapter | null = null;
         try {
-          const currentRes = await apiClient.get<any>(
+          const currentRes = await apiClient.get<Chapter | { chapter?: Chapter } | Chapter[]>(
             `/api/comics/${comicId}/chapters/${chapterId}`,
           ).catch(() => null);
           if (currentRes) {
             currentData = Array.isArray(currentRes)
               ? currentRes[0]
-              : currentRes?.chapter || currentRes;
+              : (currentRes as { chapter?: Chapter }).chapter || (currentRes as Chapter);
           }
         } catch {}
 
@@ -382,15 +382,19 @@ export function useReadChapterPresenter(initialData?: ReaderInitialData | null) 
     }
   }, [loading, images, chapterId]);
 
+  // Look-ahead image prefetching for current chapter pages
   useEffect(() => {
-    if (images.length === 0) return;
-    const preloadCount = Math.min(3, images.length);
-    const idx = 0;
-    for (let i = idx; i < idx + preloadCount && i < images.length; i++) {
-      const img = new Image();
-      img.src = images[i];
+    if (images.length === 0 || typeof window === "undefined") return;
+    const start = Math.max(0, currentPageIndex);
+    const end = Math.min(images.length, start + 4);
+    for (let i = start; i < end; i++) {
+      const url = images[i];
+      if (url && typeof url === "string" && !url.startsWith("blob:")) {
+        const img = new Image();
+        img.src = url;
+      }
     }
-  }, [images]);
+  }, [images, currentPageIndex]);
 
   const handleSelectChapter = (selectedId: string) => {
     setShowChapterMenu(false);
@@ -441,6 +445,17 @@ export function useReadChapterPresenter(initialData?: ReaderInitialData | null) 
     nextChapterRef.current = nextChapter;
     prevChapterRef.current = prevChapter;
   }, [nextChapter, prevChapter]);
+
+  // Ahead-of-time prefetch next chapter RSC payload when reading progress >= 70%
+  const prefetchedNextRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (progress >= 70 && nextChapter?.id && prefetchedNextRef.current !== nextChapter.id) {
+      prefetchedNextRef.current = nextChapter.id;
+      try {
+        router.prefetch(ROUTES.CHAPTER_READER(comicId, nextChapter.id));
+      } catch {}
+    }
+  }, [progress, nextChapter, comicId, router]);
 
   return {
     comicId,

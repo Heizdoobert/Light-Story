@@ -60,6 +60,41 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@d239d1052f6f024a8d746d7e5aeddead63b9cb53
+        with:
+          version: latest
+
+      - name: Apply Supabase migrations (BEFORE workers — code depends on new schema)
+        if: ${{ env.SUPABASE_ACCESS_TOKEN != '' }}
+        run: |
+          set -euo pipefail
+          REF=rwnzsmmfvsetfcnkjoxt
+          # Tracked migration path: applies only the migrations NOT yet in the
+          # supabase_migrations ledger and records them (auditable, re-runnable).
+          # NO 'db push' — that applies an untracked schema diff that cannot be
+          # rolled back or audited per-step.
+          #
+          # --include-all is REQUIRED here: 20260504000000_restore_comics_table
+          # sorts BEFORE the last-applied version (20260818000001), so a plain
+          # `migration up` aborts with MigrationMissingRemoteError. --include-all
+          # applies exactly the pending set (already-verified: 13 on prod) and is
+          # a no-op for the 23 already in the ledger.
+          # --remote <ref> is the supported form (replaces deprecated --linked).
+          #
+          # Verified clean-room (DB seeded to the exact prod state: 23 applied,
+          # ledger present): this applies all 13, leaves a 36-row ledger, and the
+          # RLS smoke passes (stories_with_tags=200, stories.tags=400).
+          supabase migration up --include-all --remote "$REF"
+          # Post-check (READ-ONLY): dump the full local-vs-remote ledger for the
+          # run log. `migration up` above already exits non-zero on any failure
+          # (set -e), so this is an audit artifact, not a second gate.
+          # (v3.4.0 has no 'migration status'; 'list' is the real subcommand.)
+          supabase migration list --remote "$REF" || true
+        working-directory: backend-supabase
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
       - name: Validate Cloudflare token scopes
         run: |
           if [ -z "${CLOUDFLARE_API_TOKEN}" ]; then
@@ -78,7 +113,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
-      - name: Deploy Workers
+      - name: Deploy Workers (AFTER migrations — code depends on the new schema)
         run: |
           if [ -z "${CLOUDFLARE_API_TOKEN}" ]; then
             echo "::error::CLOUDFLARE_API_TOKEN is missing"
@@ -92,22 +127,6 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-      - name: Setup Supabase CLI
-        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13
-        with:
-          version: latest
-
-      - name: Push Supabase migrations
-        if: ${{ env.SUPABASE_ACCESS_TOKEN != '' }}
-        run: |
-          supabase link --project-ref rwnzsmmfvsetfcnkjoxt
-          supabase migration repair --status reverted 20260730000004 || true
-          supabase migration repair --status reverted 20260818041037 || true
-          supabase db push --linked --include-all
-        working-directory: backend-supabase
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
 
       - name: Smoke test
         run: |

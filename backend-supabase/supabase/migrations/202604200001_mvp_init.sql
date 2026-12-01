@@ -212,6 +212,10 @@ alter table public.chapters enable row level security;
 alter table public.site_settings enable row level security;
 alter table public.story_likes enable row level security;
 
+-- pre-existing: policy may already exist (created earlier in this file via a DO block);
+-- make the create idempotent using the same drop-then-create pattern as lines 454/572.
+drop policy if exists "profiles_select_own_or_staff" on public.profiles;
+
 create policy "profiles_select_own_or_staff"
 on public.profiles
 for select

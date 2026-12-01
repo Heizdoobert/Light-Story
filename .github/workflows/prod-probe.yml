@@ -1,0 +1,33 @@
+name: Prod Schema Probe (read-only)
+
+on:
+  push:
+    branches: [preview]
+    paths:
+      - '.github/workflows/prod-probe.yml'
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Probe prod schema (SELECT only, no writes)
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          REF: rwnzsmmfvsetfcnkjoxt
+        run: |
+          set -uo pipefail
+          B="https://api.supabase.com/v1/projects/$REF"
+          q() {
+            echo "=== SQL: $1 ==="
+            curl -sS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+                 -H 'Content-Type: application/json' -X POST "$B/database/query" \
+                 -d '{"query":"'"$1"'"}' | head -c 2500
+            echo
+          }
+          q "select version, applied_at from schema_migrations order by version"
+          q "select typname from pg_type where typname in ('chapter_status','app_role')"
+          q "select count(*) as has_tags_column from information_schema.columns where table_schema='public' and table_name='stories' and column_name='tags'"
+          q "select table_name from information_schema.views where table_schema='public' and table_name in ('stories_with_tags','mv_story_catalog_search')"
+          q "select count(*) as comics_rows from public.comics"
+          echo "PROBE-DONE"

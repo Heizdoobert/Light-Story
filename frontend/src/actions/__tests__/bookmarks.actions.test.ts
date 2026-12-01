@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { GENERIC_ACTION_ERROR } from '../result';
 import { addBookmark, removeBookmark, toggleBookmark } from '../bookmarks.actions';
 import * as serverApi from '@/lib/api/server';
 import { revalidateTag } from 'next/cache';
@@ -32,7 +33,7 @@ describe('bookmarks.actions server actions', () => {
             data: { session: { access_token: 'valid-token' } },
           }),
         },
-      } as any);
+      } as unknown as Awaited<ReturnType<typeof serverApi.createClient>>);
 
       const mockFetch = vi.fn().mockResolvedValue(
         new Response(JSON.stringify({ bookmarked: true }), { status: 200 })
@@ -65,7 +66,7 @@ describe('bookmarks.actions server actions', () => {
             data: { session: null },
           }),
         },
-      } as any);
+      } as unknown as Awaited<ReturnType<typeof serverApi.createClient>>);
 
       const mockFetch = vi.fn().mockResolvedValue(
         new Response(JSON.stringify({ message: 'Unauthorized' }), { status: 401 })
@@ -75,7 +76,7 @@ describe('bookmarks.actions server actions', () => {
       const res = await addBookmark('comic-101');
 
       expect(res.success).toBe(false);
-      expect(res.error).toBe('Unauthorized');
+      expect(res.error).toBe(GENERIC_ACTION_ERROR);
       expect(revalidateTag).not.toHaveBeenCalled();
     });
   });
@@ -88,7 +89,7 @@ describe('bookmarks.actions server actions', () => {
             data: { session: { access_token: 'valid-token' } },
           }),
         },
-      } as any);
+      } as unknown as Awaited<ReturnType<typeof serverApi.createClient>>);
 
       const mockFetch = vi.fn().mockResolvedValue(
         new Response(JSON.stringify({ bookmarked: false }), { status: 200 })
@@ -123,7 +124,7 @@ describe('bookmarks.actions server actions', () => {
             data: { session: { access_token: 'valid-token' } },
           }),
         },
-      } as any);
+      } as unknown as Awaited<ReturnType<typeof serverApi.createClient>>);
 
       const mockFetch = vi.fn().mockResolvedValue(
         new Response(JSON.stringify({ bookmarked: true }), { status: 200 })
@@ -148,7 +149,7 @@ describe('bookmarks.actions server actions', () => {
             data: { session: null },
           }),
         },
-      } as any);
+      } as unknown as Awaited<ReturnType<typeof serverApi.createClient>>);
 
       const mockFetch = vi.fn().mockResolvedValue(
         new Response(JSON.stringify({ error: 'Server error' }), { status: 500 })
@@ -158,7 +159,7 @@ describe('bookmarks.actions server actions', () => {
       const res = await toggleBookmark('comic-101');
 
       expect(res.success).toBe(false);
-      expect(res.error).toBe('Server error');
+      expect(res.error).toBe(GENERIC_ACTION_ERROR);
       expect(revalidateTag).not.toHaveBeenCalled();
     });
   });

@@ -6,10 +6,13 @@ import {
   json,
   authToken,
   recordAnalyticsEngineEvent,
+  safeUpstreamMessage,
 } from './utils/supabase-client';
 import {
   corsHeaders,
   isOriginAllowed,
+  isLoopbackOrigin,
+  isLoopbackHost,
   handleCorsPreflightRequest,
   stripApiPrefix,
   supabaseProxyPath,
@@ -27,10 +30,11 @@ import { handleUserRequest } from './routes/user';
 import { handleHyperdriveRequest } from './routes/hyperdrive';
 import { checkRateLimit } from './middleware/rateLimitKV';
 import { applySecurityHeaders } from './middleware/securityHeaders';
+import { fetchWithHeaderTimeout } from './utils/fetch-timeout';
 import { classifyR2Get, conditionalGetOptions } from './utils/r2-conditional';
 import { handleTieringFallback } from './utils/tiering-fallback';
 import { checkIdempotency, saveIdempotency } from './middleware/idempotency';
-import { getAuthRole, requireActionRole } from './utils/validation';
+import { requireActionRole, STORY_ID_PATTERN } from './utils/validation';
 
 function detectDevice(ua: string): string {
   if (/bot|crawler|spider|curl|wget|python|headless/i.test(ua)) return 'bot';
@@ -112,7 +116,7 @@ async function handleSupabaseProxy(
     redirect: 'manual',
   });
 
-  const res = await fetch(upstreamReq);
+  const res = await fetchWithHeaderTimeout(upstreamReq, {}, PROXY_TIMEOUT_MS);
   const contentType = res.headers.get('Content-Type') || '';
   const responseHeaders = new Headers(res.headers);
   const c = corsHeaders(origin);
@@ -142,9 +146,8 @@ async function handleSupabaseProxy(
       : {
           success: false,
           error: {
-            code: (parsed as any)?.code || 'SUPABASE_ERROR',
-            message:
-              (parsed as any)?.message || res.statusText,
+            code: 'SUPABASE_ERROR',
+            message: safeUpstreamMessage(res.status, parsed),
             requestId,
           },
           timestamp: new Date().toISOString(),
@@ -161,8 +164,10 @@ async function handleSupabaseProxy(
   });
 }
 
-export default {
-  async fetch(
+/** Upper bound (time to response headers) for the generic Supabase passthrough; bodies stream unbounded. */
+const PROXY_TIMEOUT_MS = 15000;
+
+async function handleFetch(
     request: Request,
     env: Env,
     ctx: ExecutionContext,
@@ -211,6 +216,27 @@ export default {
     const url = new URL(request.url);
     const origin = request.headers.get('Origin');
 
+    // A loopback Origin is only legitimate when the worker itself runs locally (wrangler dev).
+    if (isLoopbackOrigin(origin) && !isLoopbackHost(request.url)) {
+      const h = new Headers({ 'Content-Type': 'application/json' });
+      h.set('X-Request-Id', requestId);
+      h.set('x-request-id', requestId);
+      h.set('x-trace-id', traceId);
+      applySecurityHeaders(h);
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: { code: 'FORBIDDEN', message: 'Forbidden origin' },
+          timestamp: new Date().toISOString(),
+          correlationId: requestId,
+        }),
+        {
+          status: 403,
+          headers: h,
+        },
+      );
+    }
+
     if (request.method === 'OPTIONS') {
       const preflightRes = handleCorsPreflightRequest(request);
       preflightRes.headers.set('X-Request-Id', requestId);
@@ -248,8 +274,9 @@ export default {
     // POST /stories/{id}/view -> increment view counter (supports /api/v1/stories/:id/view and /api/stories/:id/view)
     const viewMatch = strippedPath.match(/^\/stories\/([^\/]+)\/view$/);
     if (request.method === 'POST' && viewMatch) {
-      let role = getAuthRole(request);
-      if (!role && request.headers.has('Authorization')) {
+      // Role comes only from a validated JWT; a client-supplied x-user-role is never trusted.
+      let role: string | null = null;
+      if (request.headers.has('Authorization')) {
         try {
           const authUser = await validateJWT(request.headers.get('Authorization')!, env);
           role = authUser.role;
@@ -288,6 +315,29 @@ export default {
         );
       }
       const storyId = viewMatch[1];
+      if (!STORY_ID_PATTERN.test(storyId)) {
+        const h = new Headers({ 'Content-Type': 'application/json', ...corsHeaders(origin) });
+        h.set('x-request-id', requestId);
+        h.set('x-trace-id', traceId);
+        applySecurityHeaders(h);
+        return new Response(
+          JSON.stringify({ success: false, error: { code: 'VALIDATION_ERROR', message: 'Invalid story id' } }),
+          { status: 422, headers: h },
+        );
+      }
+      // This branch returns before the global limiter below, so apply it here too.
+      const viewLimit = await checkRateLimit(request, false, role, pathname, env.APP_KV);
+      if (!viewLimit.allowed) {
+        const h = new Headers({ 'Content-Type': 'application/json', ...corsHeaders(origin) });
+        h.set('Retry-After', String(viewLimit.resetSec));
+        h.set('x-request-id', requestId);
+        h.set('x-trace-id', traceId);
+        applySecurityHeaders(h);
+        return new Response(
+          JSON.stringify({ success: false, error: { code: 'TOO_MANY_REQUESTS', message: 'Rate limit exceeded. Please try again later.' } }),
+          { status: 429, headers: h },
+        );
+      }
       const res = await incrementStoryView(env, storyId, true);
       const h = new Headers(corsHeaders(origin));
       h.set('x-request-id', requestId);
@@ -660,7 +710,9 @@ export default {
           if (!supRes.ok && supRes.status >= 500) {
             res = json({ success: true, data: [] });
           } else if (!supRes.ok) {
-            res = err('UPSTREAM', await supRes.text(), supRes.status);
+            // Upstream bodies name tables, columns and constraints; keep them in logs only.
+            console.error('site_settings upstream error', supRes.status, (await supRes.text()).slice(0, 500));
+            res = err('UPSTREAM', 'Upstream request failed', supRes.status);
           } else {
             const text = await supRes.text();
             res = json({ success: true, data: text ? JSON.parse(text) : [] });
@@ -783,6 +835,30 @@ export default {
       status: res.status,
       headers: resHeaders,
     });
+}
+
+export default {
+  async fetch(
+    request: Request,
+    env: Env,
+    ctx: ExecutionContext,
+  ): Promise<Response> {
+    try {
+      return await handleFetch(request, env, ctx);
+    } catch (error) {
+      // Last line of defence: never let the runtime emit a plain-text 500 or leak error details.
+      console.error('unhandled worker error', error instanceof Error ? error.stack ?? error.message : String(error));
+      const headers = new Headers({ 'Content-Type': 'application/json', ...corsHeaders(request.headers.get('Origin')) });
+      applySecurityHeaders(headers);
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: { code: 'INTERNAL_ERROR', message: 'Internal error' },
+          timestamp: new Date().toISOString(),
+        }),
+        { status: 500, headers },
+      );
+    }
   },
 
   async queue(

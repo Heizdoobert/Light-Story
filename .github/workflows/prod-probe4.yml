@@ -1,0 +1,32 @@
+name: Prod Ledger Format Probe (read-only)
+on:
+  push:
+    branches: [preview]
+    paths:
+      - '.github/workflows/prod-probe4.yml'
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Read ledger format + applied set (SELECT only)
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          REF: rwnzsmmfvsetfcnkjoxt
+        run: |
+          set -uo pipefail
+          B="https://api.supabase.com/v1/projects/$REF"
+          H="Authorization: Bearer $SUPABASE_ACCESS_TOKEN"
+          echo "=== does prod have supabase_migrations schema? ==="
+          curl -sS -H "$H" -H 'Content-Type: application/json' -X POST "$B/database/query" \
+            -d '{"query":"select nspname from pg_namespace where nspname in ('\''supabase_migrations'\'','\''public'\'')"}' | head -c 500; echo
+          echo "=== ledger DDL if exists ==="
+          curl -sS -H "$H" -H 'Content-Type: application/json' -X POST "$B/database/query" \
+            -d '{"query":"select column_name, data_type from information_schema.columns where table_name='\''schema_migrations'\'' order by ordinal_position"}' | head -c 800; echo
+          echo "=== sample version strings (prod) ==="
+          curl -sS -H "$H" -H 'Content-Type: application/json' -X POST "$B/database/query" \
+            -d '{"query":"select version, name, array_length(statements,1) from schema_migrations order by version limit 40"}' | head -c 3000; echo
+          echo "=== count ==="
+          curl -sS -H "$H" -H 'Content-Type: application/json' -X POST "$B/database/query" \
+            -d '{"query":"select count(*) as n, min(version) as first, max(version) as last from schema_migrations"}' | head -c 500; echo
+          echo "DONE"

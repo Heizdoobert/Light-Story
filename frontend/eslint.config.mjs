@@ -1,14 +1,14 @@
 import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 import nextTypescript from "eslint-config-next/typescript";
-import reactHooks from "eslint-plugin-react-hooks";
 
 // Flat ESLint config for the frontend project
-export default [
+const eslintConfig = [
   // Ignore generated / build files
   {
     ignores: [
       ".next/**",
       ".next-dev/**",
+      ".next*/**",
       "node_modules/**",
       "dist/**",
       "coverage/**",
@@ -27,11 +27,33 @@ export default [
   // Additional project‑specific legacy rules (warn only)
   {
     files: ["**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],
-      rules: {
-        "@typescript-eslint/no-explicit-any": "warn",
-        "@next/next/no-img-element": "warn",
-        "react-hooks/set-state-in-effect": "off",
-        "react-hooks/exhaustive-deps": "off",
-      },
+    rules: {
+      "@typescript-eslint/no-explicit-any": "warn",
+      "@next/next/no-img-element": "warn",
+      "react-hooks/set-state-in-effect": "off",
+      "react-hooks/exhaustive-deps": "off",
+    },
+  },
+  // next/og ImageResponse only renders plain <img>. The plugin exempts these files itself,
+  // but on Windows its path normalisation misses them, so disable explicitly for both OSes.
+  {
+    files: ["src/app/**/{opengraph-image,twitter-image,icon,apple-icon}.{js,jsx,ts,tsx}"],
+    rules: {
+      "@next/next/no-img-element": "off",
+    },
+  },
+  // Relax explicit any for test files and mocks
+  {
+    files: [
+      "**/__tests__/**/*.{js,jsx,mjs,ts,tsx}",
+      "**/*.test.{js,jsx,mjs,ts,tsx}",
+      "**/*.spec.{js,jsx,mjs,ts,tsx}",
+      "tests/**/*.{js,jsx,mjs,ts,tsx}",
+    ],
+    rules: {
+      "@typescript-eslint/no-explicit-any": "off",
+    },
   },
 ];
+
+export default eslintConfig;

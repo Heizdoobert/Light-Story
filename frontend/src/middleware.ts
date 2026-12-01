@@ -13,13 +13,15 @@ function addSecurityHeaders(res: NextResponse, isDev: boolean): NextResponse {
     script-src 'self' 'unsafe-inline' ${isDev ? "'unsafe-eval'" : ""} https://va.vercel.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://shope.ee https://affiliate.shopee.vn;
     style-src 'self' 'unsafe-inline';
     img-src 'self' data: blob: https://*.r2.dev https://${r2Domain} https://placehold.co https://*.googlesyndication.com https://shope.ee https://affiliate.shopee.vn ${workerDomain};
-    connect-src 'self' http://localhost:* http://127.0.0.1:* http://host.docker.internal:* https://*.supabase.co wss://*.supabase.co https://va.vercel.com ${workerDomain} ${isDev ? "ws: wss:" : ""};
+    connect-src 'self' https://*.supabase.co wss://*.supabase.co https://va.vercel.com https://pagead2.googlesyndication.com https://*.adtrafficquality.google ${workerDomain} ${isDev ? "http://localhost:* http://127.0.0.1:* http://host.docker.internal:* ws: wss:" : ""};
     font-src 'self' data:;
     object-src 'none';
     worker-src 'self' blob:;
     base-uri 'self';
     form-action 'self';
+    frame-src https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://*.googlesyndication.com https://www.google.com;
     frame-ancestors 'none';
+    ${isDev ? "" : "upgrade-insecure-requests;"}
   `.replace(/\s{2,}/g, " ").trim();
 
   res.headers.set("Content-Security-Policy", csp);
@@ -28,6 +30,7 @@ function addSecurityHeaders(res: NextResponse, isDev: boolean): NextResponse {
   res.headers.set("X-Frame-Options", "DENY");
   res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   res.headers.set("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");
+  res.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), browsing-topics=(), payment=(), usb=(), display-capture=()");
   
   return res;
 }
@@ -45,7 +48,7 @@ function createRedirectWithCookies(
   return addSecurityHeaders(redirectResponse, isDev);
 }
 
-export async function middleware(request: NextRequest) {
+async function handleRequest(request: NextRequest): Promise<NextResponse> {
   const isDev = process.env.NODE_ENV === "development";
   const pathname = request.nextUrl.pathname;
 
@@ -65,11 +68,15 @@ export async function middleware(request: NextRequest) {
   const isUserPath = pathname.startsWith(ROUTES.USER.ROOT);
 
   if (!supabaseUrl || !supabaseKey) {
+    // Without auth config no session can be verified, so private areas fail closed.
     if (isAdminPath) {
       return addSecurityHeaders(
         NextResponse.redirect(new URL(ROUTES.ERROR.UNAUTHORIZED, request.url)),
         isDev
       );
+    }
+    if (isUserPath) {
+      return addSecurityHeaders(NextResponse.redirect(new URL(ROUTES.LOGIN, request.url)), isDev);
     }
     return addSecurityHeaders(response, isDev);
   }
@@ -168,6 +175,29 @@ export async function middleware(request: NextRequest) {
   }
 
   return addSecurityHeaders(response, isDev);
+}
+
+// Private areas must never be indexed even when linked externally; robots.txt disallow alone does not prevent indexing.
+const NOINDEX_PATH = /^\/(admin|user|profile|auth|handle-exception)(\/|$)/;
+
+export async function middleware(request: NextRequest) {
+  let response: NextResponse;
+  try {
+    response = await handleRequest(request);
+  } catch (error) {
+    console.error('middleware failed', error instanceof Error ? error.message : String(error));
+    const pathname = request.nextUrl.pathname;
+    const fallback = pathname.startsWith(ROUTES.ADMIN.ROOT)
+      ? NextResponse.redirect(new URL(ROUTES.ERROR.UNAUTHORIZED, request.url))
+      : pathname.startsWith(ROUTES.USER.ROOT)
+        ? NextResponse.redirect(new URL(ROUTES.LOGIN, request.url))
+        : NextResponse.next();
+    response = addSecurityHeaders(fallback, process.env.NODE_ENV === "development");
+  }
+  if (NOINDEX_PATH.test(request.nextUrl.pathname)) {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
+  return response;
 }
 
 export const config = {

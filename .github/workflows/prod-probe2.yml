@@ -1,0 +1,47 @@
+name: Prod Schema Probe 2 (read-only)
+
+on:
+  push:
+    branches: [preview]
+    paths:
+      - '.github/workflows/prod-probe2.yml'
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Artifact battery (SELECT only)
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          REF: rwnzsmmfvsetfcnkjoxt
+        run: |
+          set -uo pipefail
+          B="https://api.supabase.com/v1/projects/$REF"
+          q() {
+            LABEL="${1%% :: *}"
+            SQL="${1#* :: }"
+            printf '=== %s ===\n' "$LABEL"
+            curl -sS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+                 -H 'Content-Type: application/json' -X POST "$B/database/query" \
+                 -d "{\"query\":\"$SQL\"}" | head -c 900
+            echo
+          }
+          q "20260420 mvp_init :: select count(*) from public.stories"
+          q "20260728-04 dashboard fns :: select count(*) from pg_proc where proname in ('log_dashboard_access','read_dashboard_access_logs','get_operations_table_counts')"
+          q "20260729-0730 fns :: select count(*) from pg_proc where proname in ('get_user_engagement_summary','set_user_role_service')"
+          q "20260730000004 chapters.status :: select count(*) from information_schema.columns where table_schema='public' and table_name='chapters' and column_name='status'"
+          q "20260804 r2 buckets :: select count(*) from storage.buckets"
+          q "20260810 audit_logs :: select count(*) from public.audit_logs"
+          q "20260810 stories.slug :: select count(*) from information_schema.columns where table_schema='public' and table_name='stories' and column_name='slug'"
+          q "20260810 genres/tags tables :: select count(*) from information_schema.tables where table_schema='public' and table_name in ('genres','tags')"
+          q "20260815 login fn :: select count(*) from pg_proc where proname like '%login%'"
+          q "20260818 story_tags :: select count(*) from public.story_tags"
+          q "20261016 kg+system :: select count(*) from information_schema.tables where table_schema='public' and table_name in ('kg_entities','kg_relations','system_logs')"
+          q "20261020 comic_tags :: select count(*) from information_schema.tables where table_schema='public' and table_name='comic_tags'"
+          q "20261104 drive_cbz_index :: select count(*) from information_schema.tables where table_schema='public' and table_name='drive_cbz_index'"
+          q "20261105 search index :: select count(*) from pg_indexes where schemaname='public' and tablename='stories' and indexname like '%search%'"
+          q "20261105 rpcs :: select count(*) from pg_proc where proname in ('get_admin_dashboard_summary','get_user_reading_progress','notify_r2_sync_delete')"
+          q "20261108 views :: select count(*) from information_schema.views where table_schema='public' and table_name in ('mv_story_catalog_search','mv_story_detail')"
+          q "20261110 retention fn :: select count(*) from pg_proc where proname='cleanup_old_system_logs'"
+          echo "PROBE2-DONE"

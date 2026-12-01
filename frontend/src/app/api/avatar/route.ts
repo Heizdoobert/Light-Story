@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
 
+// A slow storage host must not pin a server function until the platform limit.
+const AVATAR_FETCH_TIMEOUT_MS = 5000;
+
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024; // 5MB ceiling for avatar images
 
 /**
@@ -24,19 +27,26 @@ export async function GET(request: Request) {
   }
 
   // Reject path traversal sequences before checking prefix
-  const normalizedPath = decodeURIComponent(parsedUrl.pathname).replace(/\/+/g, '/');
+  let decodedPath: string;
+  try {
+    decodedPath = decodeURIComponent(parsedUrl.pathname);
+  } catch {
+    return NextResponse.json({ error: 'Invalid URL format' }, { status: 400 });
+  }
+  const normalizedPath = decodedPath.replace(/\/+/g, '/');
   if (normalizedPath.includes('..')) {
     return NextResponse.json({ error: 'URL not allowed' }, { status: 403 });
   }
 
-  const configuredHost = process.env.NEXT_PUBLIC_SUPABASE_URL
-    ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname
-    : null;
+  // Fail closed: never fall back to a wildcard *.supabase.co host
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!supabaseUrl) {
+    return NextResponse.json({ error: 'Avatar proxy not configured' }, { status: 500 });
+  }
+  const configuredHost = new URL(supabaseUrl).hostname;
 
   const isValidSupabaseAvatar =
-    (configuredHost
-      ? parsedUrl.hostname === configuredHost
-      : parsedUrl.hostname.endsWith('.supabase.co')) &&
+    parsedUrl.hostname === configuredHost &&
     normalizedPath.startsWith('/storage/v1/object/public/avatars/');
 
   if (!isValidSupabaseAvatar) {
@@ -44,7 +54,10 @@ export async function GET(request: Request) {
   }
 
   try {
-    const response = await fetch(parsedUrl.toString(), { redirect: 'manual' });
+    const response = await fetch(parsedUrl.toString(), {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(AVATAR_FETCH_TIMEOUT_MS),
+    });
     if (response.redirected || response.type === 'opaqueredirect') {
       return NextResponse.json({ error: 'Redirects not allowed' }, { status: 400 });
     }
@@ -82,6 +95,9 @@ export async function GET(request: Request) {
       },
     });
   } catch (error) {
+    if (error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
+      return NextResponse.json({ error: 'Upstream timed out' }, { status: 504 });
+    }
     console.error('[Avatar Proxy] Error:', error);
     return NextResponse.json({ error: 'Error fetching image' }, { status: 500 });
   }

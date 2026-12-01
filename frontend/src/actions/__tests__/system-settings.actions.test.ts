@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { GENERIC_ACTION_ERROR } from '../result';
 import { saveSystemSettings, updateSystemSettings } from '../system-settings.actions';
 import * as serverApi from '@/lib/api/server';
 import { revalidateTag } from 'next/cache';
@@ -54,7 +55,7 @@ describe('system-settings.actions server actions', () => {
             error: null,
           }),
         },
-      } as any);
+      } as unknown as Awaited<ReturnType<typeof serverApi.createClient>>);
 
       const mockFetch = vi.fn().mockResolvedValue(
         new Response(JSON.stringify({ success: true }), { status: 200 })
@@ -81,7 +82,7 @@ describe('system-settings.actions server actions', () => {
     it('returns error when input validation fails (invalid field type)', async () => {
       const invalidPayload = {
         ...validPayload,
-        compactMode: 'not-a-boolean' as any,
+        compactMode: 'not-a-boolean' as unknown as boolean,
       };
 
       const res = await saveSystemSettings(invalidPayload);
@@ -102,7 +103,7 @@ describe('system-settings.actions server actions', () => {
             error: null,
           }),
         },
-      } as any);
+      } as unknown as Awaited<ReturnType<typeof serverApi.createClient>>);
 
       const mockFetch = vi.fn().mockResolvedValue(
         new Response(JSON.stringify({ error: 'Permission denied' }), { status: 403 })
@@ -112,7 +113,7 @@ describe('system-settings.actions server actions', () => {
       const res = await saveSystemSettings(validPayload);
 
       expect(res.success).toBe(false);
-      expect(res.error).toBe('Permission denied');
+      expect(res.error).toBe(GENERIC_ACTION_ERROR);
       expect(revalidateTag).not.toHaveBeenCalled();
     });
     it('returns forbidden error when user lacks admin role', async () => {
@@ -126,7 +127,7 @@ describe('system-settings.actions server actions', () => {
             error: null,
           }),
         },
-      } as any);
+      } as unknown as Awaited<ReturnType<typeof serverApi.createClient>>);
 
       const res = await saveSystemSettings(validPayload);
 
@@ -148,7 +149,7 @@ describe('system-settings.actions server actions', () => {
             error: null,
           }),
         },
-      } as any);
+      } as unknown as Awaited<ReturnType<typeof serverApi.createClient>>);
 
       const mockFetch = vi.fn().mockResolvedValue(
         new Response(JSON.stringify({ success: true }), { status: 200 })

@@ -54,7 +54,7 @@ export default async function ComicDetailPage({ params }: Props) {
   if (supabase) {
     const [storyRes, chaptersRes, categoriesRes] = await Promise.all([
       supabase
-        .from('stories')
+        .from('stories_with_tags')
         .select('id,title,slug,author,description,cover_url,category,tags,status,views,created_at,updated_at')
         .eq('id', comicId)
         .maybeSingle(),
@@ -78,7 +78,7 @@ export default async function ComicDetailPage({ params }: Props) {
         author: String(row.author ?? ''),
         status: row.status === 'completed' ? 'completed' : 'ongoing',
         category: Array.isArray(row.category) ? (row.category as string[]) : String(row.category ?? '').split(',').map((c) => c.trim()).filter(Boolean),
-        tags: row.tags ? String(row.tags) : undefined,
+        tags: Array.isArray(row.tags) ? (row.tags as string[]).join(', ') : (row.tags ? String(row.tags) : undefined),
         viewCount: Number(row.views ?? 0),
         coverUrl: String(row.cover_url ?? ''),
         createdAt: row.created_at ? String(row.created_at) : undefined,

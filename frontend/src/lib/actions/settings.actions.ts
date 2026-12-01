@@ -6,7 +6,7 @@ import { SETTINGS_ADMIN_ROLES, requireActionRole } from '@/lib/security/permissi
 import { fetchApi } from '@/actions/http';
 import { saveSiteSettingsSchema } from '@/lib/schemas/admin';
 import type { SaveSiteSettingsInput } from '@/lib/schemas/admin';
-import type { ActionResult } from '@/actions/result';
+import { publicActionError, type ActionResult } from '@/actions/result';
 
 export async function saveSiteSettings(input: SaveSiteSettingsInput): Promise<ActionResult<{ count: number }>> {
   try {
@@ -17,13 +17,14 @@ export async function saveSiteSettings(input: SaveSiteSettingsInput): Promise<Ac
     }
     const res = await fetchApi('/api/admin/site-settings', {
       method: 'POST',
-      body: JSON.stringify({ entries: parsed.data.entries }),
+      body: JSON.stringify({ entries: parsed.data.entries, payload: parsed.data.entries }),
     });
     const json = (await res.json()) as { error?: string; count?: number };
     if (!res.ok) return { success: false, error: json.error ?? res.statusText };
     revalidateTag(CACHE_TAGS.SETTINGS, 'max');
     return { success: true, data: { count: json.count ?? parsed.data.entries.length } };
   } catch (err) {
-    return { success: false, error: (err as Error).message };
+    console.error('[settings.actions] action failed', err);
+    return { success: false, error: publicActionError(err) };
   }
 }

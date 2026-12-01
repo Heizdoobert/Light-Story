@@ -4,6 +4,9 @@ import { supabase } from '@/lib/supabase/client';
 import { getGatewayUrl } from '@/lib/utils/gateway-url';
 import { decodeJwtPayload } from '@/lib/utils/jwt';
 
+// Same limit as lib/r2/upload.ts so a stalled gateway upload fails instead of hanging the form.
+const UPLOAD_TIMEOUT_MS = 60_000;
+
 export type ComicContext = {
   id: string;
   tenantKey: string;
@@ -125,6 +128,7 @@ async function uploadFilesToR2(bucket: string | undefined, files: File[], option
       method: 'POST',
       headers,
       body: form,
+      signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
     });
 
     const body = (await response.json()) as { success?: boolean; data?: { urls?: string[] }; urls?: string[]; error?: { message?: string } };
@@ -221,7 +225,7 @@ export async function getRecommendations(comicId: string, limit = 6): Promise<Co
     const res = await apiClient.get<ComicContext[]>(ROUTES.API.COMICS_RECOMMENDATIONS(comicId, limit));
     return Array.isArray(res) ? res : [];
   } catch {
-    const fallback = await apiClient.get<Record<string, unknown> | ComicContext[]>(ROUTES.API.COMICS_MOST_VIEWED(limit)).catch(() => []);
-    return Array.isArray(fallback) ? fallback : ((fallback as { items?: ComicContext[]; comics?: ComicContext[] })?.items || (fallback as { items?: ComicContext[]; comics?: ComicContext[] })?.comics || []);
+    const fallback = await apiClient.get<ComicContext[] | { items?: ComicContext[]; comics?: ComicContext[] }>(ROUTES.API.COMICS_MOST_VIEWED(limit)).catch(() => []);
+    return Array.isArray(fallback) ? fallback : fallback?.items || fallback?.comics || [];
   }
 }
