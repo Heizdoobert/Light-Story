@@ -1,0 +1,25 @@
+name: Prod Ledger Count Probe (read-only)
+on:
+  push:
+    branches: [preview]
+    paths:
+      - '.github/workflows/prod-probe5.yml'
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Count + sample supabase_migrations ledger (SELECT only)
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          REF: rwnzsmmfvsetfcnkjoxt
+        run: |
+          set -uo pipefail
+          B="https://api.supabase.com/v1/projects/$REF"
+          H="Authorization: Bearer $SUPABASE_ACCESS_TOKEN"
+          q() { curl -sS -H "$H" -H 'Content-Type: application/json' -X POST "$B/database/query" -d "{\"query\":\"$1\"}" | head -c 2000; echo; }
+          echo "=== COUNT supabase_migrations.schema_migrations ==="
+          q "select count(*) as n from supabase_migrations.schema_migrations"
+          echo "=== ALL version strings (order) ==="
+          q "select version, name from supabase_migrations.schema_migrations order by version"
+          echo "DONE"
