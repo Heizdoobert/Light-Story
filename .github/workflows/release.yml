@@ -1,0 +1,69 @@
+name: Release
+
+# Release gate: fires when a semver tag (vX.Y.Z) is pushed.
+# The tagged commit already passed the full CI + Deploy + smoke test on
+# main, so this job does NOT re-run the test suite — it verifies the tag
+# is legitimate and publishes the GitHub Release.
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Verify tag + publish release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Verify tag version matches all package.json versions
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          for f in package.json frontend/package.json workers/kv-worker/package.json; do
+            V="$(node -p "require('./$f').version")"
+            if [ "$V" != "$TAG" ]; then
+              echo "::error::Version mismatch: $f is $V, tag is v$TAG"
+              exit 1
+            fi
+            echo "OK: $f = $V"
+          done
+
+      - name: Verify tag commit is on main
+        run: |
+          git fetch --depth=1 origin main
+          if git merge-base --is-ancestor HEAD origin/main; then
+            echo "OK: tag commit is on main"
+          else
+            echo "::error::Tagged commit is not reachable from origin/main — delete this tag and re-tag the merged main commit"
+            exit 1
+          fi
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          # Extract the section between '## [VERSION]' and the next '## [' heading
+          NOTES="$(awk -v v="$VERSION" '
+            index($0, "## [" v "]") == 1 { f=1; next }
+            index($0, "## [") == 1 { f=0 }
+            f { print }
+          ' CHANGELOG.md)"
+          if [ -z "$NOTES" ]; then
+            echo "::warning::No CHANGELOG entry for v$VERSION — releasing with empty notes"
+            gh release create "$GITHUB_REF_NAME" --title "Release v$VERSION" --verify-tag
+          else
+            gh release create "$GITHUB_REF_NAME" --title "Release v$VERSION" --notes "$NOTES" --verify-tag
+          fi
+
+      - name: Notify Discord on failure
+        if: failure()
+        run: |
+          curl -s -H "Content-Type: application/json" \
+            -d "{\"content\":\"❌ Release $GITHUB_REF_NAME failed (job: $GITHUB_JOB)\"}" \
+            "${{ secrets.DISCORD_WEBHOOK }}"

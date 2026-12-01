@@ -64,6 +64,31 @@ gh run list --workflow production.yml --branch main    # recent runs
 gh workflow run production.yml                          # trigger manually (optional)
 ```
 
+## Release process
+
+`main` deploys to production on every merge — **do not push to `main`
+unless it is ready to ship.** A release is a version tag that captures the
+state of `main` and publishes a GitHub Release.
+
+1. **Ship to dev/prod** — merge the PR to `main`. CI runs
+   `Lint Build Test` → Supabase migrations → `wrangler deploy` → smoke test.
+   Production is now live.
+2. **Bump the version** — update `version` in **all three** of
+   `package.json`, `frontend/package.json`, `workers/kv-worker/package.json`
+   to the next semver, and add a `## [X.Y.Z]` section to `CHANGELOG.md`.
+   Commit as `chore(release): bump version to vX.Y.Z and update changelog`.
+3. **Tag** — create and push an annotated tag on that commit:
+   ```bash
+   git tag -a vX.Y.Z -m "Release vX.Y.Z: <one-line summary>"
+   git push origin vX.Y.Z
+   ```
+4. **Release CI** — `.github/workflows/release.yml` fires on the tag:
+   it verifies the tag version matches all three `package.json` versions and
+   that the tagged commit is on `main`, then publishes the GitHub Release
+   (notes auto-extracted from `CHANGELOG.md`) and notifies Discord on failure.
+
+A mismatching or off-`main` tag **fails the pipeline** — it does not publish.
+
 ## Packages
 
 - **`@light-story/sdk`** (`packages/sdk`): isomorphic client for the gateway APIs,
