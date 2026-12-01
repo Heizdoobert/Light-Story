@@ -13,3 +13,4 @@
 | date | migration | purpose | down |
 |---|---|---|---|
 | 2026-11-30 | 20261130000001_stories_with_tags_view | view `stories_with_tags` (tags text[] from story_tags) + RLS; additive | .down.sql |
+| 2026-12-03 | 20261203000001_harden_user_reading_progress_idor | IDOR guard on get_user_reading_progress (conflict-audit 6d/6e/6l) | Pixi | 1 fn (create or replace, no data) | local pg + CI fresh-stack | rollback/20261203000001_harden_user_reading_progress_idor.sql |
