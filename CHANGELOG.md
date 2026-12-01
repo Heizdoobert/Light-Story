@@ -5,6 +5,49 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - 2026-12-01
+
+### Added
+- **Unified API pagination/sort standard** (#321): single source of truth in
+  `workers/kv-worker/src/api/pagination.ts` + `sort-filter.ts`
+  (`parsePagination`/`parseLimit`/`listEnvelope`/`parseSort`). Response envelope
+  is a strict superset of the legacy `{ items, total }` shape (`has_more`,
+  `next_page`, `last_page`) — existing frontends unchanged. `pageSize` kept as
+  transitional alias. Migrated 9 endpoints; `/analytics/top-stories` limit was
+  previously unclamped (security fix).
+- **Release pipeline** (this PR): `.github/workflows/release.yml` — tag-driven
+  release gate (verify tag = version = main) + GitHub Release publishing with
+  auto-extracted CHANGELOG notes. Documented 4-step release process in README.
+
+### Fixed
+- **Cache-aside audit F1–F4** (#320): PII leak under role-scoped cache keys
+  (admin/employee saw unmasked superadmin data), `invalidateCache` now
+  try/caught (DB writes never lost), view-counter flush reset-before-flush +
+  restore-on-failure (no double-send, no lost views), single-flight lock on
+  cache-miss path (thundering herd).
+- **Dependency hygiene** (#322): declared previously-undeclared devDeps
+  (`@eslint/js` in ci-sdk; rollup plugins + `ts-node` in sdk); replaced
+  deprecated `rollup-plugin-terser` (2 high-severity vulns via
+  serialize-javascript) with `@rollup/plugin-terser`. `npm audit --audit-level=high` = 0.
+- **Security bumps** (#319): cross-spawn 7.0.6 → 7.1.2 (critical
+  GHSA-ghv9-86vm-4v8m), next 15.5.28 → 15.5.29 (3 moderate CVEs).
+- **CodeQL** (#317, #318): all 35 code-scanning alerts resolved
+  (31 open fixed, 4 kept dismissed); recognized sanitizers for log-injection +
+  request-forgery findings.
+- **Deploy hardening** (#307, #311–#315): DB migration framework + CI SHA-pinning;
+  `--yes` for non-interactive `migration up`; dropped R2 / Analytics-Engine /
+  COMIC_METADATA bindings (account does not have them enabled — graceful
+  fallback); conditional R2 test assertions; removed stray agent config +
+  scratch docs from the production branch.
+
+### Changed
+- **README** (#323, this PR): simplified; removed the non-existent
+  "Agent System Integration" section; added the release process.
+
+### Security
+- 0 high-severity vulnerabilities (`npm audit --audit-level=high`).
+- CodeQL: 0 open alerts.
+
 ## [1.5.0] - 2026-11-04
 
 ### Added
