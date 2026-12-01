@@ -13,6 +13,8 @@ import {
 import { incrementStoryView } from '../counters';
 import { validateBody, sanitizeBody, VALID_STATUSES, isValidUuid, STORY_ID_PATTERN } from '../utils/validation';
 import { withCache, buildCacheKey, invalidateCache, cachedJson, publicCache, storyCachePrefixes } from '../middleware/cache';
+import { cdnSafeTtl } from '../config/cache-config';
+import { purgeCloudflareEdge } from '../middleware/cdn-purge';
 import { parsePagination, listEnvelope, pageOffset } from '../api/pagination';
 import { parseSort, filterValue } from '../api/sort-filter';
 
@@ -41,7 +43,7 @@ export async function handleStoriesRequest(
 
   try {
     if (method === 'GET' && pathname === '/categories') {
-      const data = await withCache(publicCache(env, token), 'categories', { ttlSec: 600 }, async () => {
+      const data = await withCache(publicCache(env, token), 'categories', { ttlSec: cdnSafeTtl(600) }, async () => {
         const res = await sbGet(
           'categories',
           'select=id,name&order=name.asc',
@@ -74,7 +76,7 @@ export async function handleStoriesRequest(
 
       const normalizedCategory = categories.sort().join(',');
       const cacheKey = buildCacheKey('stories:list', { keyword, category: normalizedCategory, tag, sort: rawSort, page, pageSize });
-      const data = await withCache(publicCache(env, token), cacheKey, { ttlSec: 60 }, async () => {
+      const data = await withCache(publicCache(env, token), cacheKey, { ttlSec: cdnSafeTtl(60) }, async () => {
         const offset = pageOffset(page, pageSize);
         const allowedStatuses = ['published', 'ongoing', 'completed'];
 
@@ -104,7 +106,7 @@ export async function handleStoriesRequest(
       const id = pathname.split('/')[2];
       if (!isValidUuid(id))
         return err('VALIDATION_ERROR', 'Invalid story id', 400);
-      const data = await withCache(publicCache(env, token), `story:${id}`, { ttlSec: 300 }, async () => {
+      const data = await withCache(publicCache(env, token), `story:${id}`, { ttlSec: cdnSafeTtl(300) }, async () => {
         const res = await sbGet('stories', `id=eq.${id}&select=*`, env, token);
         const data = await res.json();
         if (!res.ok)
@@ -144,7 +146,10 @@ export async function handleStoriesRequest(
       // F-1: story creation must purge the comics list too (comics are read
       // from the stories table) — previously only the comic-creation path did,
       // so a new story was absent from /comics for up to the 60s TTL.
-      if (res.ok) await invalidateCache(env.APP_KV, storyCachePrefixes());
+      if (res.ok) {
+        await invalidateCache(env.APP_KV, storyCachePrefixes());
+        await purgeCloudflareEdge(new URL(request.url).hostname);
+      }
       return handleRes(res);
     }
 

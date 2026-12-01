@@ -10,6 +10,7 @@ import {
   storyCachePrefixes,
   withCache,
 } from '../middleware/cache';
+import { cdnSafeTtl } from '../config/cache-config';
 import { fakeKV } from './helpers/fake-kv';
 
 beforeEach(() => {
@@ -265,6 +266,23 @@ describe('IsolateL1Cache', () => {
       expect(cache.get('k')).toBeNull();
     } finally {
       vi.useRealTimers();
+    }
+  });
+});
+
+describe('cdnSafeTtl', () => {
+  it('derives the KV TTL so it outlives the CDN (s-maxage + stale-while-revalidate)', () => {
+    // CDN lifetime = ttl + min(30, floor(ttl/2)) — cdnSafeTtl must equal it.
+    expect(cdnSafeTtl(60)).toBe(60 + 30); // 90
+    expect(cdnSafeTtl(120)).toBe(120 + 30); // 150
+    expect(cdnSafeTtl(300)).toBe(300 + 30); // 330
+    expect(cdnSafeTtl(600)).toBe(600 + 30); // 630
+  });
+
+  it('is a strict superset of the CDN lifetime (KV never expires before the CDN)', () => {
+    for (const ttl of [10, 60, 120, 300, 600]) {
+      const swr = Math.min(30, Math.floor(ttl / 2));
+      expect(cdnSafeTtl(ttl)).toBeGreaterThanOrEqual(ttl + swr);
     }
   });
 });
