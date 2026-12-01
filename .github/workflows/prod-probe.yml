@@ -11,31 +11,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - name: Probe prod schema (STRICTLY READ-ONLY, select only)
+      - name: Probe prod schema (SELECT only, no writes)
         env:
-          TOKEN: *** secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          REF: rwnzsmmfvsetfcnkjoxt
         run: |
           set -uo pipefail
-          REF="rwnzsmmfvsetfcnkjoxt"
           B="https://api.supabase.com/v1/projects/$REF"
-          H="Authorization: Bearer $TOKEN"
-          echo "=== 1) table list (management API) ==="
-          curl -sS -H "$H" "$B/database/tables" | python3 -c '
-          import sys,json
-          try:
-            d=json.load(sys.stdin)
-            rows=d.get("data",d) if isinstance(d,dict) else d
-            names=sorted(r.get("name","?") for r in rows) if isinstance(rows,list) else rows
-            print("count:", len(names) if isinstance(names,list) else "?")
-            print("names:", ",".join(names) if isinstance(names,list) else names)
-            print("HAS schema_migrations:", isinstance(names,list) and "schema_migrations" in names)
-          except Exception as e:
-            print("parse error:", e)
-          ' || echo "tables call FAILED"
-          q() { echo "=== 2) SQL: $1 ==="; curl -sS -H "$H" -H 'Content-Type: application/json' -X POST "$B/database/query" -d "{\"query\":\"$1\"}" | head -c 2000; echo; }
+          q() {
+            echo "=== SQL: $1 ==="
+            curl -sS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+                 -H 'Content-Type: application/json' -X POST "$B/database/query" \
+                 -d '{"query":"'"$1"'"}' | head -c 2500
+            echo
+          }
           q "select version, applied_at from schema_migrations order by version"
-          q "select count(*) as n from schema_migrations"
           q "select typname from pg_type where typname in ('chapter_status','app_role')"
-          q "select count(*) as policy_count from pg_policies where schemaname='public'"
-          q "select count(*) as view_count from information_schema.views where table_schema='public'"
-          q "select table_name, column_name from information_schema.columns where table_name='stories' and column_name='tags'"
+          q "select count(*) as has_tags_column from information_schema.columns where table_schema='public' and table_name='stories' and column_name='tags'"
+          q "select table_name from information_schema.views where table_schema='public' and table_name in ('stories_with_tags','mv_story_catalog_search')"
+          q "select count(*) as comics_rows from public.comics"
+          echo "PROBE-DONE"
