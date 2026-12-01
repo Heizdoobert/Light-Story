@@ -18,7 +18,8 @@
     {
       "binding": "APP_KV",
       "id": "478819101386406ab6d14b2d45d48c45"
-    },],
+    }
+  ],
   "queues": {
     "producers": [
       {
