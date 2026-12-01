@@ -16,11 +16,12 @@
   },
   "dependencies": {
     "@octokit/rest": "^20.0.0",
-    "yaml": "^2.5.0",
-    "libsodium-wrappers": "^0.7.13"
+    "libsodium-wrappers": "^0.7.13",
+    "yaml": "^2.5.0"
   },
   "devDependencies": {
-    "vitest": "^5.0.5",
-    "typescript": "^6.0.3"
+    "@eslint/js": "^9.39.5",
+    "typescript": "^6.0.3",
+    "vitest": "^5.0.5"
   }
 }
