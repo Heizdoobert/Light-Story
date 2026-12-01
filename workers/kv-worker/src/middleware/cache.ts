@@ -60,8 +60,11 @@ export async function withCache<T>(
     // KV read failure → proceed to fn
   }
 
-  // 3. Cache miss on both L1 and KV → invoke fn
-  const result = await fn();
+  // 3. Cache miss on both L1 and KV → invoke fn.
+  // A2: single-flight per isolate — concurrent misses on the same key share one
+  // fn() call instead of firing N parallel upstream queries. Cross-isolate
+  // stampede stays covered by the CDN stale-while-revalidate header.
+  const result = await withKeyLock(cacheKey, fn);
 
   // A Response cannot survive JSON.stringify — it serializes to "{}". Callers
   // return one on the upstream-error path, and caching that would serve an
@@ -106,17 +109,24 @@ export async function invalidateCache(
   if (!kv) return;
 
   for (const prefix of prefixes) {
-    let cursor: string | undefined;
-    do {
-      const page = await kv.list({ prefix, cursor });
-      await Promise.allSettled(
-        page.keys.map((k) => {
-          l1Cache.delete(k.name);
-          return kv.delete(k.name);
-        })
-      );
-      cursor = page.list_complete ? undefined : page.cursor;
-    } while (cursor);
+    // F3: invalidation runs after a successful DB write; a KV failure here
+    // must not turn that into a 500 (client would retry, risk a duplicate row).
+    // Log and let the TTL expire instead.
+    try {
+      let cursor: string | undefined;
+      do {
+        const page = await kv.list({ prefix, cursor });
+        await Promise.allSettled(
+          page.keys.map((k) => {
+            l1Cache.delete(k.name);
+            return kv.delete(k.name);
+          })
+        );
+        cursor = page.list_complete ? undefined : page.cursor;
+      } while (cursor);
+    } catch (e) {
+      console.error(`[cache] invalidation failed for prefix ${prefix}`, e);
+    }
   }
 }
 

@@ -613,7 +613,13 @@ export async function handleAdminRequest(
       const url = new URL(request.url);
       const rawTimeRange = url.searchParams.get('timeRange') || '30d';
       const timeRange = ['24h', '7d', '30d', '90d'].includes(rawTimeRange) ? rawTimeRange : '30d';
-      const CACHE_KEY = `admin:analytics:dashboard:overview:${timeRange}`;
+      // F1: key is role-tier-scoped so a superadmin's unmasked payload never
+      // lands in the store that admin/employee later read as a cache "hit".
+      // Masking (below) is per-tier, so each tier caches its own correct shape.
+      // Both tiers share the `admin:analytics:dashboard:overview` prefix, so
+      // existing invalidation calls clear both.
+      const tier = userRole === 'superadmin' ? 'raw' : 'masked';
+      const CACHE_KEY = `admin:analytics:dashboard:overview:${tier}:${timeRange}`;
 
       // 1. Try L1 in-memory micro-cache (0.1ms read latency)
       const l1Hit = l1Cache.get<any>(CACHE_KEY);
