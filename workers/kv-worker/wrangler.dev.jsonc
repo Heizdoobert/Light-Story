@@ -11,12 +11,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "minify": true,
-  "r2_buckets": [
-    {
-      "binding": "R2_BUCKET",
-      "bucket_name": "comic"
-    }
-  ],
+
   "vars": {
     "SUPABASE_URL": "https://rwnzsmmfvsetfcnkjoxt.supabase.co",
     "ALLOWED_ORIGIN_SUFFIXES": "lightstory.app",
@@ -28,12 +23,7 @@
     {
       "binding": "APP_KV",
       "id": "478819101386406ab6d14b2d45d48c45"
-    },
-    {
-      "binding": "COMIC_METADATA",
-      "id": "be1064d42006414fb6cb67f1e337a9c9"
-    }
-  ],
+    },],
   "workflows": [
     {
       "name": "lightstory-workflow",
