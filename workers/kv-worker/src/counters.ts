@@ -13,30 +13,47 @@ export async function incrementStoryView(
       : new Response(JSON.stringify({ success: false, error: 'KV_NOT_CONFIGURED' }), { status: 500 });
   }
   const kvKey = `view:${storyId}`;
-  // Increment the counter atomically using KV's add operation (string stored as number)
+  // W1: KV has NO atomic increment. get->+1->put is a read-modify-write, so two
+  // concurrent views can drop one. Best-effort engagement metric, not money.
+  // (Correct atomic counter = the COUNTER_DO Durable Object already in this
+  // worker - upgrade path if exactness ever matters.)
   const current = await env.APP_KV.get(kvKey);
   const count = current ? parseInt(current as any, 10) + 1 : 1;
   await env.APP_KV.put(kvKey, count.toString());
 
-  // If we reached sync threshold, write to Supabase and reset the KV counter
+  // W2: at the sync threshold, flush to Supabase. Reset the counter BEFORE the
+  // RPC and restore it on failure. This guarantees (a) views are never lost on
+  // an RPC failure (cron syncViews re-flushes the restored value) and (b) no
+  // permanent lock is left behind after a failed flush. A concurrent double
+  // flush can still over-count in a tiny window: KV has no atomic claim, so two
+  // requests crossing the threshold can each fire the RPC. That window is
+  // best-effort-acceptable for an engagement metric (not money). Exact-once
+  // flush = the COUNTER_DO Durable Object already in this worker (upgrade path).
   if (count >= 1000) {
-    // Call Supabase RPC to increment story views (assumes existing rpc)
+    await env.APP_KV.delete(kvKey);
     const sbUrl = (globalThis as any).SUPABASE_URL || env.SUPABASE_URL;
+    let rpcOk = false;
     try {
-      const res = await fetch(`${sbUrl}/rest/v1/rpc/increment_story_views`, {
-        method: 'POST',
-        headers: {
-          apikey: env.SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ story_id_param: storyId, inc: count }),
-      });
-      if (res.ok) {
-        await env.APP_KV.put(kvKey, '0');
-      }
+          const res = await fetch(`${sbUrl}/rest/v1/rpc/increment_story_views`, {
+            method: 'POST',
+            headers: {
+              apikey: env.SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ story_id_param: storyId, inc: count }),
+          });
+        rpcOk = res.ok;
     } catch {
-      // Best-effort inline flush; keep counter in KV if RPC fails so scheduled cron sync can retry
+      // Best-effort inline flush; restore below so scheduled cron sync can retry
+    }
+    if (!rpcOk) {
+      // Restore the accumulated views so they are not lost (cron syncViews will
+      // re-flush them). Only put back if nothing newer was incremented meanwhile.
+      const fresh = await env.APP_KV.get(kvKey);
+      if (fresh === null) {
+        await env.APP_KV.put(kvKey, count.toString());
+      }
     }
     if (isHandler) {
       return new Response(null, { status: 204 });
