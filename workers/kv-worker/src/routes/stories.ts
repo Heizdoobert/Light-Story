@@ -12,7 +12,7 @@ import {
 } from '../utils/supabase-client';
 import { incrementStoryView } from '../counters';
 import { validateBody, sanitizeBody, VALID_STATUSES, isValidUuid, STORY_ID_PATTERN } from '../utils/validation';
-import { withCache, buildCacheKey, invalidateCache, cachedJson, publicCache } from '../middleware/cache';
+import { withCache, buildCacheKey, invalidateCache, cachedJson, publicCache, storyCachePrefixes } from '../middleware/cache';
 import { parsePagination, listEnvelope, pageOffset } from '../api/pagination';
 import { parseSort, filterValue } from '../api/sort-filter';
 
@@ -141,7 +141,10 @@ export async function handleStoriesRequest(
       if (!payload.status) payload.status = 'draft';
       payload.slug = await uniqueSlug(env, token, slugify(String(payload.title)));
       const res = await sbPost('stories', payload, env, token);
-      if (res.ok) await invalidateCache(env.APP_KV, ['cache:stories:list', 'cache:categories']);
+      // F-1: story creation must purge the comics list too (comics are read
+      // from the stories table) — previously only the comic-creation path did,
+      // so a new story was absent from /comics for up to the 60s TTL.
+      if (res.ok) await invalidateCache(env.APP_KV, storyCachePrefixes());
       return handleRes(res);
     }
 

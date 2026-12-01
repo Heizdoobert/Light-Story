@@ -173,10 +173,12 @@ describe('invalidateCache', () => {
 });
 
 describe('storyCachePrefixes', () => {
-  it('always covers both list caches and admin dashboard overview', () => {
+  it('always covers both list caches, categories, recs, and admin dashboard overview', () => {
     expect(storyCachePrefixes()).toEqual([
       'cache:stories:list',
       'cache:comics:list',
+      'cache:categories',
+      'cache:recs',
       'admin:analytics:dashboard:overview',
     ]);
   });
@@ -191,6 +193,22 @@ describe('storyCachePrefixes', () => {
 
   it('ignores a missing id rather than emitting an undefined key', () => {
     expect(storyCachePrefixes(null).some((p) => p.includes('undefined') || p.includes('null'))).toBe(false);
+  });
+
+  it('covers the recommendations cache', () => {
+    // F-2: recommendation keys are stored as `cache:recs:<id>:<limit>`
+    // (withCache prepends the default 'cache:' prefix when the caller omits
+    // it — see the `recs:...` cacheKey at the call site). The invalidation
+    // prefix must match the *stored* key, not the raw call-site key.
+    expect(storyCachePrefixes()).toContain('cache:recs');
+    expect(storyCachePrefixes('11111111-1111-4111-8111-111111111111')).toContain('cache:recs');
+  });
+
+  it('covers the categories cache (shared between story and comic creation paths)', () => {
+    // F-1: story creation must purge `cache:categories` too — previously only
+    // the comic-creation path did, so a new story could be absent from the
+    // comics list for up to the 60s TTL.
+    expect(storyCachePrefixes()).toContain('cache:categories');
   });
 });
 

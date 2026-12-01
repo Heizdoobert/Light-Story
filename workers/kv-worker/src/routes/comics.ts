@@ -10,7 +10,7 @@ import {
   json,
 } from '../utils/supabase-client';
 import { encryptField, decryptField } from '../utils/encryption';
-import { withCache, buildCacheKey, invalidateCache, publicCache, cachedJson } from '../middleware/cache';
+import { withCache, buildCacheKey, invalidateCache, publicCache, cachedJson, storyCachePrefixes } from '../middleware/cache';
 import { parsePagination, listEnvelope, pageOffset } from '../api/pagination';
 import { parseSort, filterValue } from '../api/sort-filter';
 import {
@@ -139,7 +139,9 @@ export async function handleComicsRequest(
           ? (body.category as string[]).join(', ')
           : String(body.category);
       const res = await sbPost('stories', payload, env, token);
-      if (res.ok) await invalidateCache(env.APP_KV, ['cache:comics:list', 'cache:stories:list', 'cache:categories']);
+      // F-1/F-2: shared invalidation set — both list caches, categories,
+      // recommendations, and the admin dashboard overview.
+      if (res.ok) await invalidateCache(env.APP_KV, storyCachePrefixes());
       return handleRes(res);
     }
 
