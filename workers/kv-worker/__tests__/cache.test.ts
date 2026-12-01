@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { withKeyLock, publicCacheControl } from '../src/middleware/cache';
 import { DEFAULT_TTL_SEC } from '../src/config/cache-config';
 

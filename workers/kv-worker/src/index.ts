@@ -188,15 +188,12 @@ async function handleFetch(
     // Mutating operations (POST, PUT, PATCH, DELETE) MUST always route to primary SUPABASE_URL.
     const isReadOperation = request.method === 'GET' || request.method === 'HEAD';
     let supabaseUrl = env.SUPABASE_URL;
-    let resolvedRegion = 'primary';
 
     if (isReadOperation && regionHint) {
       if (regionHint.startsWith('EU')) {
         supabaseUrl = env.SUPABASE_URL_EU || env.SUPABASE_URL;
-        if (env.SUPABASE_URL_EU) resolvedRegion = 'replica-eu';
       } else if (regionHint.startsWith('US')) {
         supabaseUrl = env.SUPABASE_URL_US || env.SUPABASE_URL;
-        if (env.SUPABASE_URL_US) resolvedRegion = 'replica-us';
       }
     }
     // expose for downstream utils

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { IndexedDBStorageAdapter } from '../storage/adapters/indexeddb-adapter';
 import { createStorageAdapter } from '../storage/adapters/factory';
 

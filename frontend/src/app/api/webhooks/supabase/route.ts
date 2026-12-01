@@ -93,7 +93,8 @@ export async function POST(request: Request) {
 
   const eventType = (payload.type || payload.event || 'unknown').toUpperCase();
   const table = payload.table || (payload.record as Record<string, unknown>)?.id || 'unknown';
-  console.log(`[Supabase Webhook] Event: ${eventType}, Table: ${table}`);
+  const safeLog = (v: unknown) => String(v ?? 'unknown').replace(/[\u0000-\u001f\u007f]/g, '');
+  console.log(`[Supabase Webhook] Event: ${safeLog(eventType)}, Table: ${safeLog(table)}`);
 
   let deletedCount = 0;
 
@@ -111,7 +112,7 @@ export async function POST(request: Request) {
             await deleteObject(R2_BUCKET_COVERS, coverKey);
             deletedCount++;
           } catch (err) {
-            console.warn('[Supabase Webhook] Failed to delete story cover from R2:', err);
+            console.warn('[Supabase Webhook] Failed to delete story cover from R2:', safeLog(err instanceof Error ? err.message : String(err)));
           }
         }
       }
@@ -123,7 +124,7 @@ export async function POST(request: Request) {
           const res = await deleteObjectsByPrefix(R2_BUCKET_CHAPTERS, storyChaptersPrefix);
           deletedCount += res.deletedCount;
         } catch (err) {
-          console.warn('[Supabase Webhook] Failed to purge story chapters from R2:', err);
+          console.warn('[Supabase Webhook] Failed to purge story chapters from R2:', safeLog(err instanceof Error ? err.message : String(err)));
         }
       }
     } else if (table === 'chapters') {
@@ -137,7 +138,7 @@ export async function POST(request: Request) {
             const res = await deleteObjectsByPrefix(R2_BUCKET_CHAPTERS, chapterPrefix);
             deletedCount += res.deletedCount;
           } catch (err) {
-            console.warn('[Supabase Webhook] Failed to purge chapter from R2:', err);
+            console.warn('[Supabase Webhook] Failed to purge chapter from R2:', safeLog(err instanceof Error ? err.message : String(err)));
           }
         }
       }

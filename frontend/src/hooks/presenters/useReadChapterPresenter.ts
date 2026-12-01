@@ -217,7 +217,7 @@ export function useReadChapterPresenter(initialData?: ReaderInitialData | null) 
             return a.chapter_number - b.chapter_number;
           return (
             new Date(a.created_at || 0).getTime() -
-            new Date(a.created_at || 0).getTime()
+            new Date(b.created_at || 0).getTime()
           );
         });
         setAllChapters(sortedChapters);

@@ -8,6 +8,15 @@ export interface AuthContext {
 
 /** Bounded role cache. Previously an unbounded set of globalThis properties keyed on an unverified `sub`. */
 export const MAX_CACHED_ROLES = 5_000;
+
+/**
+ * Max clock skew (seconds) tolerated when validating a JWT's `exp` / `nbf`.
+ * Supabase's signing host and the worker's clock can drift by a few seconds;
+ * a strict `now >= exp` would reject otherwise-valid tokens. 60s is the value
+ * the auth test suite (auth-order, conflict-audit) asserts.
+ */
+export const CLOCK_SKEW_SEC = 60;
+
 const ROLE_CACHE_TTL_MS = 60_000;
 const roleCache = new Map<string, { role: string; fetchedAt: number }>();
 
@@ -161,11 +170,11 @@ export async function validateJWT(
   }
 
   const now = Math.floor(Date.now() / 1000);
-  if (payload.exp && now >= payload.exp) {
+  if (payload.exp && now >= payload.exp + CLOCK_SKEW_SEC) {
     await logEvent(env, 'auth_token_expired', { exp: payload.exp, now }, { level: 'warn' });
     throw new UnauthorizedError("Token expired");
   }
-  if (payload.nbf && now < payload.nbf) {
+  if (payload.nbf && now < payload.nbf - CLOCK_SKEW_SEC) {
     await logEvent(env, 'auth_token_not_yet_valid', { nbf: payload.nbf, now }, { level: 'warn' });
     throw new UnauthorizedError("Token not yet valid");
   }

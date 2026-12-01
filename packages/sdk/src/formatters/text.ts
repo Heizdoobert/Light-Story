@@ -17,12 +17,27 @@ export function slugify(text: string | null | undefined): string {
   if (!text) return '';
 
   const withoutAccents = removeVietnameseAccents(text.trim());
-  return withoutAccents
+  // Build a slug without any repeated-quantifier regex (CodeQL js/polynomial-redos)
+  // while producing byte-identical output to the previous
+  //   .replace(/[^a-z0-9\s-]/g,'').replace(/\s+/g,'-').replace(/-+/g,'-').replace(/^-+|-+$/g,'')
+  const lower = withoutAccents
     .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, '')     // remove non-alphanumeric characters
-    .replace(/\s+/g, '-')             // convert whitespace to hyphen
-    .replace(/-+/g, '-')              // collapse duplicate hyphens
-    .replace(/^-+|-+$/g, '');         // trim boundary hyphens
+    .replace(/[^a-z0-9\s-]/g, '')   // remove non-alphanumeric
+    .replace(/\s/g, '-');          // whitespace → hyphen (single-char, linear)
+  // Collapse any run of consecutive hyphens with a linear pass.
+  let collapsed = '';
+  let prevWasHyphen = false;
+  for (const ch of lower) {
+    if (ch === '-') {
+      if (!prevWasHyphen) collapsed += '-';
+      prevWasHyphen = true;
+    } else {
+      collapsed += ch;
+      prevWasHyphen = false;
+    }
+  }
+  // Trim a single boundary hyphen (there can be at most one after the collapse pass).
+  return collapsed.replace(/^-/, '').replace(/-$/, '');
 }
 
 /**

@@ -16,14 +16,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const saved = localStorage.getItem('theme');
-    let currentTheme: Theme = 'dark';
-    if (saved === 'light' || saved === 'dark') {
-      currentTheme = saved;
-    } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      currentTheme = 'dark';
-    } else {
-      currentTheme = 'light';
-    }
+    const prefersDark =
+      window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const currentTheme: Theme =
+      saved === 'light' || saved === 'dark' ? saved : prefersDark ? 'dark' : 'light';
 
     setTheme(currentTheme);
     document.documentElement.classList.remove('light', 'dark');
