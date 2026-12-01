@@ -13,6 +13,8 @@ import {
 import { incrementStoryView } from '../counters';
 import { validateBody, sanitizeBody, VALID_STATUSES, isValidUuid, STORY_ID_PATTERN } from '../utils/validation';
 import { withCache, buildCacheKey, invalidateCache, cachedJson, publicCache } from '../middleware/cache';
+import { parsePagination, listEnvelope, pageOffset } from '../api/pagination';
+import { parseSort, filterValue } from '../api/sort-filter';
 
 const slugify = (value: string) =>
   value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').replace(/-{2,}/g, '-');
@@ -55,33 +57,26 @@ export async function handleStoriesRequest(
     }
 
     if (method === 'GET' && pathname === '/stories') {
-      const page = Math.max(
-        1,
-        parseInt(url.searchParams.get('page') || '1'),
-      );
-      const pageSize = Math.min(
-        100,
-        Math.max(1, parseInt(url.searchParams.get('pageSize') || '10')),
-      );
-      const keyword = (url.searchParams.get('keyword') || '').replace(/[\(\),&]/g, '').trim();
+      const { page, limit: pageSize } = parsePagination(url, { defaultLimit: 10, maxLimit: 100 });
+      const keyword = filterValue(url.searchParams.get('keyword') || '');
       const rawCategory = url.searchParams.get('category') || '';
-      const categories = rawCategory.split(',').map(c => c.replace(/[\(\)&]/g, '').trim()).filter(Boolean);
-      const tag = (url.searchParams.get('tag') || '').replace(/[\(\),&]/g, '').trim();
-      const sort = url.searchParams.get('sort') || 'newest';
+      const categories = rawCategory.split(',').map(c => filterValue(c)).filter(Boolean);
+      const tag = filterValue(url.searchParams.get('tag') || '');
+      const rawSort = url.searchParams.get('sort') || 'newest';
+
+      const sortAllowlist: Record<string, string> = {
+        newest: 'created_at.desc',
+        popular: 'views.desc',
+        alphabet: 'title.asc',
+        newest_update: 'updated_at.desc',
+      };
+      const order = parseSort(rawSort, sortAllowlist, 'newest');
 
       const normalizedCategory = categories.sort().join(',');
-      const cacheKey = buildCacheKey('stories:list', { keyword, category: normalizedCategory, tag, sort, page, pageSize });
+      const cacheKey = buildCacheKey('stories:list', { keyword, category: normalizedCategory, tag, sort: rawSort, page, pageSize });
       const data = await withCache(publicCache(env, token), cacheKey, { ttlSec: 60 }, async () => {
-        const offset = (page - 1) * pageSize;
+        const offset = pageOffset(page, pageSize);
         const allowedStatuses = ['published', 'ongoing', 'completed'];
-
-        const sortMap: Record<string, string> = {
-          newest: 'created_at.desc',
-          popular: 'views.desc',
-          alphabet: 'title.asc',
-          newest_update: 'updated_at.desc',
-        };
-        const order = sortMap[sort] || 'created_at.desc';
 
         let q = `select=id,title,author,description,cover_url,category,tags,status,views,like_count,created_at,updated_at&status=in.(${allowedStatuses.join(',')})&order=${order}&limit=${pageSize}&offset=${offset}`;
         const orParts: string[] = [];
@@ -100,7 +95,7 @@ export async function handleStoriesRequest(
         }
         const { res, items, total } = await sbGetWithCount('stories_with_tags', q, env, token);
         if (!res.ok) return handleRes(res);
-        return { items, total };
+        return listEnvelope(items, total, { page, limit: pageSize });
       });
       return cachedJson(data, 60, token);
     }

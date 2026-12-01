@@ -11,6 +11,8 @@ import {
 } from '../utils/supabase-client';
 import { encryptField, decryptField } from '../utils/encryption';
 import { withCache, buildCacheKey, invalidateCache, publicCache, cachedJson } from '../middleware/cache';
+import { parsePagination, listEnvelope, pageOffset } from '../api/pagination';
+import { parseSort, filterValue } from '../api/sort-filter';
 import {
   validateBody,
   sanitizeBody,
@@ -50,29 +52,22 @@ export async function handleComicsRequest(
     }
 
     if (method === 'GET' && pathname === '/comics') {
-      const page = Math.max(
-        1,
-        parseInt(url.searchParams.get('page') || '1'),
-      );
-      const pageSize = Math.min(
-        100,
-        Math.max(1, parseInt(url.searchParams.get('pageSize') || url.searchParams.get('limit') || '10')),
-      );
-      const keyword = (url.searchParams.get('keyword') || '').replace(/[\(\),&]/g, '').trim();
-      const sort = url.searchParams.get('sort') || 'newest';
+      const { page, limit: pageSize } = parsePagination(url, { defaultLimit: 10, maxLimit: 100 });
+      const keyword = filterValue(url.searchParams.get('keyword') || '');
+      const rawSort = url.searchParams.get('sort') || 'newest';
 
-      const cacheKey = buildCacheKey('comics:list', { keyword, sort, page, pageSize });
+      const sortAllowlist: Record<string, string> = {
+        newest: 'created_at.desc',
+        popular: 'views.desc',
+        most_viewed: 'views.desc',
+        alphabet: 'title.asc',
+        newest_update: 'updated_at.desc',
+      };
+      const order = parseSort(rawSort, sortAllowlist, 'newest');
+
+      const cacheKey = buildCacheKey('comics:list', { keyword, sort: rawSort, page, pageSize });
       const data = await withCache(publicCache(env, token), cacheKey, { ttlSec: 60 }, async () => {
-        const offset = (page - 1) * pageSize;
-
-        const sortMap: Record<string, string> = {
-          newest: 'created_at.desc',
-          popular: 'views.desc',
-          most_viewed: 'views.desc',
-          alphabet: 'title.asc',
-          newest_update: 'updated_at.desc',
-        };
-        const order = sortMap[sort] || 'created_at.desc';
+        const offset = pageOffset(page, pageSize);
 
         let q = `select=id,title,author,description,cover_url,category,status,views,created_at,updated_at&status=neq.archived&order=${order}&limit=${pageSize}&offset=${offset}`;
         if (keyword) {
@@ -81,7 +76,7 @@ export async function handleComicsRequest(
         }
         const { res, items, total } = await sbGetWithCount('stories', q, env, token);
         if (!res.ok) return handleRes(res);
-        return { items, total };
+        return listEnvelope(items, total, { page, limit: pageSize });
       });
       return cachedJson(data, 60, token);
     }

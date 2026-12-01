@@ -1,5 +1,6 @@
 import { err, sbGet, sbPost, sb, sbRpc, handleRes, json } from '../utils/supabase-client';
 import { assertUuid, uuidFilter, ValidationFailure } from '../utils/validation';
+import { parseLimit } from '../api/pagination';
 
 export async function handleUserRequest(
   request: Request,
@@ -32,10 +33,7 @@ export async function handleUserRequest(
     const sbUrl = (globalThis as any).SUPABASE_URL || env.SUPABASE_URL;
 
     if (method === 'GET' && pathname === '/user/bookmarks') {
-      const pageSize = Math.min(
-        100,
-        Math.max(1, parseInt(new URL(request.url).searchParams.get('pageSize') || '50')),
-      );
+      const pageSize = parseLimit(new URL(request.url), 50, 100);
       const res = await sbGet(
         'bookmarks',
         `${uuidFilter('user_id', userId)}&select=comic_id,created_at&order=created_at.desc&limit=${pageSize}`,
@@ -155,10 +153,7 @@ export async function handleUserRequest(
     }
 
     if (method === 'GET' && pathname === '/user/history') {
-      const pageSize = Math.min(
-        100,
-        Math.max(1, parseInt(new URL(request.url).searchParams.get('pageSize') || '50')),
-      );
+      const pageSize = parseLimit(new URL(request.url), 50, 100);
       // Try high-performance RPC get_user_reading_progress first
       const rpcRes = await sbRpc('get_user_reading_progress', { p_user_id: userId }, env, token).catch(() => null);
       if (rpcRes && rpcRes.ok) {

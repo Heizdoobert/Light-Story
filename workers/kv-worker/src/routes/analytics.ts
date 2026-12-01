@@ -10,6 +10,7 @@ import {
 } from '../utils/supabase-client';
 import { getInfrastructurePayload } from '../utils/infra';
 import { getAuthRole, requireRole } from '../utils/validation';
+import { parseLimit } from '../api/pagination';
 
 export async function handleAnalyticsRequest(
   request: Request,
@@ -70,7 +71,7 @@ export async function handleAnalyticsRequest(
       method === 'GET' &&
       pathname === '/analytics/top-stories'
     ) {
-      const limit = parseInt(url.searchParams.get('limit') || '10');
+      const limit = parseLimit(url, 10, 100);
       const res = await sbGet(
         'stories',
         `select=id,title,author,views,like_count&order=views.desc&limit=${limit}`,
