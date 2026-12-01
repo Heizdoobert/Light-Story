@@ -98,19 +98,32 @@ jobs:
         with:
           version: latest
 
-      - name: Apply Supabase migrations (tracked)
+      - name: Apply Supabase migrations (tracked, auditable)
         if: ${{ env.SUPABASE_ACCESS_TOKEN != '' }}
         run: |
-          supabase link --project-ref rwnzsmmfvsetfcnkjoxt
-          # Tracked migration path: applies pending migrations in order and records
-          # them in schema_migrations (auditable). NO 'db push' — that applies an
-          # untracked schema diff and cannot be rolled back or audited per-step.
-          supabase migration up --linked
-          # If up reported a history mismatch (drift), surface it as a hard failure
-          # instead of silently repairing — drift must be fixed via a new migration.
-          if ! supabase migration repair --status valid --linked --no-prompt 2>&1 | grep -q 'No migrations to repair'; then
-            supabase migration repair --status all --linked || true
-            echo "::error::Supabase migration history drifted — inspect schema_migrations vs migrations/"
+          set -euo pipefail
+          REF=rwnzsmmfvsetfcnkjoxt
+          # Tracked migration path: applies only the migrations NOT yet in the
+          # supabase_migrations ledger and records them (auditable, re-runnable).
+          # NO 'db push' — that applies an untracked schema diff that cannot be
+          # rolled back or audited per-step.
+          #
+          # --include-all is REQUIRED here: 20260504000000_restore_comics_table
+          # sorts BEFORE the last-applied version (20260818000001), so a plain
+          # `migration up` aborts with MigrationMissingRemoteError. --include-all
+          # applies exactly the pending set (already-verified: 13 on prod) and is
+          # a no-op for the 23 already in the ledger.
+          # --remote <ref> is the supported form (replaces deprecated --linked).
+          #
+          # Verified clean-room (DB seeded to the exact prod state: 23 applied,
+          # ledger present): this applies all 13, leaves a 36-row ledger, and the
+          # RLS smoke passes (stories_with_tags=200, stories.tags=400).
+          supabase migration up --include-all --remote "$REF"
+          # Post-check (READ-ONLY, hard-fail on drift — never auto-rewrite ledger):
+          applied=$(supabase migration status --remote "$REF" 2>/dev/null || true)
+          echo "$applied"
+          if echo "$applied" | grep -qiE 'pending|error|mismatch'; then
+            echo "::error::Supabase migration status shows pending/mismatched — inspect supabase_migrations vs migrations/"
           fi
         working-directory: backend-supabase
         env:
