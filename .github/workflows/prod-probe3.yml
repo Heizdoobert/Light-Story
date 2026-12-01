@@ -1,0 +1,34 @@
+name: Prod Schema Probe 3 (read-only)
+
+on:
+  push:
+    branches: [preview]
+    paths:
+      - '.github/workflows/prod-probe3.yml'
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: RLS + functions + grants + FK (SELECT only)
+        env:
+                    SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          REF: rwnzsmmfvsetfcnkjoxt
+        run: |
+          set -uo pipefail
+          B="https://api.supabase.com/v1/projects/$REF"
+          q() {
+            LABEL="${1%% :: *}"
+            SQL="${1#* :: }"
+            printf '=== %s ===\n' "$LABEL"
+            curl -sS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+                 -H 'Content-Type: application/json' -X POST "$B/database/query" \
+                 -d "{\"query\":\"$SQL\"}" | head -c 900
+            echo
+          }
+          q "0730-0811 policies :: select schemaname, tablename, policyname from pg_policies where policyname in ('read_published_stories','chapters_select_published','chapters_select_public_or_staff')"
+          q "0805 app_private fns :: select n.nspname, p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where proname in ('handle_new_user','prevent_profile_privileged_field_changes')"
+          q "0811 grants :: select grantee, table_name, privilege_type from information_schema.role_table_grants where table_schema='public' and table_name in ('stories','chapters') and grantee in ('anon','authenticated','service_role') and privilege_type='SELECT' limit 10"
+          q "0812 author fk :: select constraint_name from information_schema.table_constraints where table_schema='public' and table_name='stories' and constraint_name='stories_author_id_fkey'"
+          echo "PROBE3-DONE"
