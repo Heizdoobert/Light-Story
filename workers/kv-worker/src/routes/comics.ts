@@ -172,21 +172,21 @@ export async function handleComicsRequest(
       const comicId = pathname.split('/')[2];
       if (!isValidUuid(comicId))
         return err('VALIDATION_ERROR', 'Invalid comic id', 400);
+      // F-A (P0 security fix): this is a CACHED list (L1 + KV + CDN). Selecting
+      // and decrypting `content` here wrote PLAINTEXT chapter content into all
+      // three layers, defeating the ENC_KEY at-rest encryption. The reader gets
+      // chapter content from the per-chapter (singular, UNcached) endpoint, and
+      // navigation only needs the metadata below. So never select or decrypt
+      // content in a cached path — keep `content` out of the cache by design.
       const data = await withCache(publicCache(env, token), `chapters:${comicId}`, { ttlSec: cdnSafeTtl(120) }, async () => {
         const res = await sbGet(
           'chapters',
-          `story_id=eq.${comicId}&select=id,story_id,chapter_number,title,content,created_at,updated_at&order=chapter_number.asc`,
+          `story_id=eq.${comicId}&select=id,story_id,chapter_number,title,created_at,updated_at&order=chapter_number.asc`,
           env,
           token,
         );
         if (!res.ok) return handleRes(res);
-        const items = (await res.json()) as any[];
-        if (Array.isArray(items)) {
-          for (const item of items) {
-            if (item.content) item.content = await decryptField(item.content, ENC_KEY);
-          }
-        }
-        return items;
+        return (await res.json()) as any[];
       });
       return cachedJson(data, 120, token);
     }
