@@ -32,7 +32,10 @@ export async function GET() {
   // The happy path stays silent — this is a high-frequency liveness probe and
   // per-request INFO would be log spam. The degraded branch is exactly where a
   // signal is useful for triage.
-  if (!isHealthy || checks.database === 'unreachable') {
+  // isHealthy is false exactly when database is 'unhealthy' or 'unreachable'
+  // (the only two non-healthy states), so this single condition covers all
+  // degraded cases.
+  if (!isHealthy) {
     console.warn(JSON.stringify({
       level: 'warn',
       event: 'health.degraded',
