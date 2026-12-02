@@ -346,7 +346,16 @@ async function handleRes(res: Response): Promise<Response> {
   }
   const text = await res.text();
   if (!text) return json({ success: true });
-  return json(JSON.parse(text));
+  // F-1 (performance audit 2026-12-03): pass the upstream body through
+  // UNPARSED. The gateway (index.ts handleFetch) already parses the body once
+  // to attach success/timestamp/correlationId — previously we parsed and
+  // re-serialized here too, so every list/detail response paid 2 JSON parses
+  // + 2 serializations. The final wire shape is byte-equivalent (the gateway
+  // wrap is unchanged); malformed upstream JSON now surfaces with the
+  // upstream status instead of a 500 at parse time.
+  const h = new Headers(res.headers);
+  h.set('Content-Type', 'application/json');
+  return new Response(text, { status: res.status, headers: h });
 }
 
 export {
