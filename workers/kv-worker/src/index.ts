@@ -34,6 +34,7 @@ import { fetchWithHeaderTimeout } from './utils/fetch-timeout';
 import { classifyR2Get, conditionalGetOptions } from './utils/r2-conditional';
 import { handleTieringFallback } from './utils/tiering-fallback';
 import { checkIdempotency, saveIdempotency } from './middleware/idempotency';
+import { recordRequestMetric } from './utils/request-metrics';
 import { requireActionRole, STORY_ID_PATTERN } from './utils/validation';
 
 function detectDevice(ua: string): string {
@@ -840,8 +841,11 @@ export default {
     env: Env,
     ctx: ExecutionContext,
   ): Promise<Response> {
+    const t0 = Date.now();
     try {
-      return await handleFetch(request, env, ctx);
+      const res = await handleFetch(request, env, ctx);
+      recordRequestMetric(request, res, Date.now() - t0, env);
+      return res;
     } catch (error) {
       // Last line of defence: never let the runtime emit a plain-text 500 or leak error details.
       console.error('unhandled worker error', error instanceof Error ? error.stack ?? error.message : String(error));

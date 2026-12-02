@@ -91,3 +91,43 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run ci:full
+
+  # Load-2 (performance audit 2026-12-03): read-only k6 regression gate
+  # against production. READ-ONLY by design — it never POSTs, so a PR gate
+  # cannot pollute prod view counters. Single runner IP stays under the
+  # anon rate limit (300/min, rateLimitKV.ts) at ~120/min. Runs only when
+  # the worker (or its perf script) changes.
+  performance-gate:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - name: Path gate (worker + perf script)
+        id: paths
+        run: |
+          if git diff --name-only origin/main...HEAD | grep -qE '^(workers/kv-worker/|scripts/perf/)'; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install k6
+        if: steps.paths.outputs.changed == 'true'
+        run: |
+          VER=v2.4.0
+          curl -sSL -o k6.tar.gz "https://github.com/grafana/k6/releases/download/${VER}/k6-v${VER}-linux-amd64.tar.gz"
+          tar xzf k6.tar.gz
+          sudo mv k6-v${VER}-linux-amd64/k6 /usr/local/bin/k6
+          k6 version
+      - name: Smoke (prod must be answering before we load it)
+        if: steps.paths.outputs.changed == 'true'
+        run: |
+          for i in 1 2 3 4 5; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" https://kv-worker.hhhuygiau.workers.dev/health)
+            [ "$code" = "200" ] && { echo "prod healthy"; exit 0; }
+            echo "health=$code, retry $i/5"; sleep 10
+          done
+          echo "::error::prod not healthy — skipping load gate (not a perf failure)"
+          exit 1
+      - name: Run read-only k6 gate (3 min)
+        if: steps.paths.outputs.changed == 'true'
+        timeout-minutes: 10
+        run: k6 run --no-usage-report scripts/perf/load-readonly.k6.js
