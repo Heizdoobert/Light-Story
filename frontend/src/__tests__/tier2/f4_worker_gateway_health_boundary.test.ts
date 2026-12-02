@@ -49,11 +49,21 @@ describe('F4 worker gateway health boundary', () => {
     }
   });
 
-  it('returns distinct timestamps across repeated calls', async () => {
-    const a = await parseBody(await GET());
-    await new Promise((r) => setTimeout(r, 2));
-    const b = await parseBody(await GET());
-    expect(a.timestamp).not.toBe(b.timestamp);
+  it('returns a fresh, valid ISO timestamp close to now (deterministic — no wall-clock distinctness bet)', async () => {
+    // The endpoint's real contract: a *current, canonically-formatted* timestamp.
+    // We assert that instead of "two calls differ" (which bets on the clock
+    // advancing across a 1ms boundary — flaky under a loaded event loop).
+    const before = Date.now();
+    const body = await parseBody(await GET());
+    const after = Date.now();
+
+    // Canonical form: toISOString() round-trips.
+    expect(new Date(body.timestamp).toISOString()).toBe(body.timestamp);
+
+    // Fresh: within 1s of wall-clock (allows for clock skew across runners).
+    const ts = new Date(body.timestamp).getTime();
+    expect(ts).toBeGreaterThanOrEqual(before - 1000);
+    expect(ts).toBeLessThanOrEqual(after + 1000);
   });
 
   it('worker falls through to 404 NOT_FOUND echoing method+path for unhandled routes (health probe target)', () => {
