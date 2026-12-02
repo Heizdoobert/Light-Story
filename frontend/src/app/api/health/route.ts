@@ -28,5 +28,20 @@ export async function GET() {
 
   const isHealthy = checks.database === 'healthy' || checks.database === 'unconfigured';
 
+  // Observability: emit a structured WARN only when something is degraded.
+  // The happy path stays silent — this is a high-frequency liveness probe and
+  // per-request INFO would be log spam. The degraded branch is exactly where a
+  // signal is useful for triage.
+  if (!isHealthy || checks.database === 'unreachable') {
+    console.warn(JSON.stringify({
+      level: 'warn',
+      event: 'health.degraded',
+      endpoint: '/api/health',
+      database: checks.database,
+      status: isHealthy ? 200 : 503,
+      ts: new Date().toISOString(),
+    }));
+  }
+
   return NextResponse.json(checks, { status: isHealthy ? 200 : 503 });
 }
