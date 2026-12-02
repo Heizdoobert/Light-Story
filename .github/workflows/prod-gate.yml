@@ -22,13 +22,14 @@ jobs:
 
       - name: Check PR diff against dev-only deny list
         run: |
-          # GITHUB_BASE_SHA is the exact base commit of this PR (set by
-          # GitHub, correct for same-repo AND fork PRs — no dependency on
-          # what 'origin' points at). Fail closed if it is missing or the
-          # diff cannot be computed: a silent pass could let dev-only files in.
-          [ -n "${GITHUB_BASE_SHA:-}" ] || { echo "::error::prod-gate: GITHUB_BASE_SHA missing — cannot compute PR diff (failing closed)."; exit 1; }
-          git diff --name-only "${GITHUB_BASE_SHA}"...HEAD > pr-files.txt || {
-            echo "::error::prod-gate: could not diff against base ${GITHUB_BASE_SHA} (failing closed)."; exit 1; }
+          # Base commit comes from the canonical PR event payload
+          # (pull_request.base.sha) — correct for same-repo and fork PRs,
+          # independent of what 'origin' points at. Fail closed if it
+          # cannot be determined: a silent pass could let dev-only files in.
+          BASE_SHA=$(jq -r '.pull_request.base.sha // empty' "$GITHUB_EVENT_PATH" 2>/dev/null)
+          [ -n "$BASE_SHA" ] || { echo "::error::prod-gate: could not read pull_request.base.sha from event payload — failing closed."; exit 1; }
+          git diff --name-only "${BASE_SHA}"...HEAD > pr-files.txt || {
+            echo "::error::prod-gate: could not diff against base ${BASE_SHA} (failing closed)."; exit 1; }
           echo "::group::PR files ($(wc -l < pr-files.txt))"
           cat pr-files.txt
           echo "::endgroup::"
