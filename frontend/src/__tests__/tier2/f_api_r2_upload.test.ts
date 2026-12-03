@@ -116,8 +116,21 @@ describe('POST /api/r2/upload', () => {
     expect(body.error).toMatch(/unsupported/i);
   });
 
-  it('returns 413 for file exceeding 50MB', { timeout: 30_000 }, async () => {
-    const res = await uploadFile('large.jpg', 'x'.repeat(50 * 1024 * 1024 + 1), 'image/jpeg');
+  it('returns 413 for file exceeding 50MB', async () => {
+    authOk();
+    // Report a size over the 50MB ceiling WITHOUT allocating 50MB+ of real bytes.
+    // A genuine `'x'.repeat(50MB)` payload OOM-SIGKILLs the vitest worker fork
+    // under a constrained memory cgroup; forcing `File.size` exercises the same
+    // route guard (route.ts: `file.size > MAX_FILE_SIZE → 413`) at zero cost.
+    const file = new File(['x'], 'large.jpg', { type: 'image/jpeg' });
+    Object.defineProperty(file, 'size', { value: 51 * 1024 * 1024 });
+    const form = new FormData();
+    form.set('file', file);
+    const req = new NextRequest('http://localhost/api/r2/upload', { method: 'POST', body: form });
+    // Serve our (synthetic-sized) file back so the route reads it directly
+    // instead of re-serializing a real 50MB body.
+    (req as unknown as { formData: () => Promise<FormData> }).formData = async () => form;
+    const res = await POST(req);
     expect(res.status).toBe(413);
     const body = await res.json() as Record<string, string>;
     expect(body.error).toMatch(/too large/i);
