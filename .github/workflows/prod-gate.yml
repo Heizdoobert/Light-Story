@@ -1,0 +1,60 @@
+name: prod-gate
+
+# Blocks dev-only WIP artifacts from entering main via any PR.
+# Deny list verified against the dev branch on 2026-12-02 (14 files).
+# If a file legitimately belongs in production, remove it from the list
+# in a reviewed PR — the gate fails loudly rather than silently letting it in.
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  deny-dev-paths:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - name: Check PR diff against dev-only deny list
+        run: |
+          # Base commit comes from the canonical PR event payload
+          # (pull_request.base.sha) — correct for same-repo and fork PRs,
+          # independent of what 'origin' points at. Fail closed if it
+          # cannot be determined: a silent pass could let dev-only files in.
+          BASE_SHA=$(jq -r '.pull_request.base.sha // empty' "$GITHUB_EVENT_PATH" 2>/dev/null)
+          [ -n "$BASE_SHA" ] || { echo "::error::prod-gate: could not read pull_request.base.sha from event payload — failing closed."; exit 1; }
+          git diff --name-only "${BASE_SHA}"...HEAD > pr-files.txt || {
+            echo "::error::prod-gate: could not diff against base ${BASE_SHA} (failing closed)."; exit 1; }
+          echo "::group::PR files ($(wc -l < pr-files.txt))"
+          cat pr-files.txt
+          echo "::endgroup::"
+
+          cat <<'EOF' > denylist.txt
+          .github/workflows/agent-system.yml
+          MIGRATION-Tags-M2M.md
+          PATCH-Tags-M2M.md
+          PLAN-Sync-Fix.md
+          PLAN-Tags-M2M.md
+          SCRIPT-Apply-Tags-M2M.sh
+          SPEC-Sync-Fix.md
+          SPEC-Tags-M2M.md
+          agent_plugin.json
+          improve_tests.ps1
+          improve_tests.sh
+          light-story-architecture.drawio
+          performance_report.md
+          progress.md
+          EOF
+
+          hits=$(comm -12 <(sort pr-files.txt) <(sort -u denylist.txt) | tee /dev/stderr)
+          if [ -n "$hits" ]; then
+            echo "::error::prod-gate blocked: dev-only file(s) in PR diff — remove them from the PR or get an explicit reviewed approval:"
+            echo "$hits"
+            exit 1
+          fi
+          echo "prod-gate: clean — no dev-only files in PR diff."
