@@ -43,11 +43,9 @@ export default function () {
     headers,
   });
   let storyId = FALLBACK_STORY_ID;
-  let total = -1;
   try {
     const body = JSON.parse(storiesRes.body);
     const items = body?.data?.items || body?.items || [];
-    total = body?.data?.total ?? body?.total ?? 0;
     if (items.length > 0 && items[0]?.id) storyId = items[0].id;
   } catch {
     // keep fallback
