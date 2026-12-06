@@ -29,11 +29,11 @@ describe('getGatewayUrl', () => {
     expect(getGatewayUrl()).toBe(PROD);
   });
 
-  it('falls back to the hardcoded production URL when none is configured', () => {
+  it('rejects missing production configuration', () => {
     vi.stubEnv('NODE_ENV', 'production');
     vi.stubEnv('NEXT_PUBLIC_GATEWAY_URL', '');
     vi.stubEnv('NEXT_PUBLIC_GATEWAY_URL_PRODUCTION', '');
-    expect(getGatewayUrl()).toBe('https://kv-worker.hhhuygiau.workers.dev');
+    expect(getGatewayUrl).toThrow('Configure a valid gateway origin');
   });
 
   it('falls back to the localhost dev URL outside production when none is configured', () => {
@@ -42,17 +42,18 @@ describe('getGatewayUrl', () => {
     expect(getGatewayUrl()).toBe('http://localhost:8787');
   });
 
-  it('warns once with a structured event when production falls back to the hardcoded URL', async () => {
-    vi.resetModules();
-    const { getGatewayUrl: fresh } = await import('@/lib/utils/gateway-url');
-    const spy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  it.each([
+    'http://gateway.example',
+    'relative/path',
+    'https://user:password@gateway.example',
+    'https://gateway.example/other',
+    'https://gateway.example?query=1',
+    'https://gateway.example#fragment',
+    'https://*.example',
+  ])('rejects invalid production origin %s even with a valid secondary origin', (configured) => {
     vi.stubEnv('NODE_ENV', 'production');
-    vi.stubEnv('NEXT_PUBLIC_GATEWAY_URL', '');
-    vi.stubEnv('NEXT_PUBLIC_GATEWAY_URL_PRODUCTION', '');
-    fresh();
-    fresh();
-    expect(spy).toHaveBeenCalledTimes(1);
-    expect(spy.mock.calls[0][0]).toMatchObject({ event: 'gateway_url_fallback' });
-    spy.mockRestore();
+    vi.stubEnv('NEXT_PUBLIC_GATEWAY_URL', DEV);
+    vi.stubEnv('NEXT_PUBLIC_GATEWAY_URL_PRODUCTION', configured);
+    expect(getGatewayUrl).toThrow('Configure a valid gateway origin');
   });
 });

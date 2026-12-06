@@ -170,23 +170,29 @@ export async function validateJWT(
   }
 
   const now = Math.floor(Date.now() / 1000);
-  if (payload.exp && now >= payload.exp + CLOCK_SKEW_SEC) {
+  if (!payload || !Number.isFinite(payload.exp)) {
+    throw new UnauthorizedError("Missing or invalid token expiration");
+  }
+  if (now >= payload.exp + CLOCK_SKEW_SEC) {
     await logEvent(env, 'auth_token_expired', { exp: payload.exp, now }, { level: 'warn' });
     throw new UnauthorizedError("Token expired");
   }
-  if (payload.nbf && now < payload.nbf - CLOCK_SKEW_SEC) {
+  if (payload.nbf !== undefined && !Number.isFinite(payload.nbf)) {
+    throw new UnauthorizedError("Invalid token not-before");
+  }
+  if (now < payload.nbf - CLOCK_SKEW_SEC) {
     await logEvent(env, 'auth_token_not_yet_valid', { nbf: payload.nbf, now }, { level: 'warn' });
     throw new UnauthorizedError("Token not yet valid");
   }
 
-  const userId = payload.sub ?? payload.user_id ?? payload.uid;
-  if (!userId) {
+  const userId = payload.sub;
+  if (typeof userId !== 'string' || !userId.trim()) {
     await logEvent(env, 'auth_missing_subject', {}, { level: 'warn' });
     throw new UnauthorizedError("Missing subject (sub) in token");
   }
 
   const email = payload.email ?? undefined;
-  const sbUrl = (globalThis as any).SUPABASE_URL || env?.SUPABASE_URL;
+  const sbUrl = env?.SUPABASE_URL || (globalThis as any).SUPABASE_URL;
 
   // ── Verify the signature BEFORE trusting anything in the payload. ────────
   // Role resolution used to run first, which meant a forged token drove a
@@ -206,12 +212,18 @@ export async function validateJWT(
 
   // The signature alone does not bind the token to this project. Supabase sets
   // iss to <SUPABASE_URL>/auth/v1.
-  if (sbUrl) {
-    const expectedIss = `${String(sbUrl).replace(/\/$/, '')}/auth/v1`;
-    if (payload.iss && payload.iss !== expectedIss) {
-      await logEvent(env, 'auth_issuer_mismatch', { iss: payload.iss, expectedIss }, { level: 'warn' });
-      throw new UnauthorizedError("Token issuer mismatch");
-    }
+  const jwksSuffix = '/.well-known/jwks.json';
+  // Container networks can reach Supabase through a different URL than its public issuer.
+  const expectedIss = env?.SUPABASE_JWT_ISSUER ?? (sbUrl
+    ? `${String(sbUrl).replace(/\/$/, '')}/auth/v1`
+    : jwksUrl.endsWith(jwksSuffix) && jwksUrl.slice(0, -jwksSuffix.length));
+  if (!expectedIss || payload.iss !== expectedIss) {
+    throw new UnauthorizedError("Token issuer mismatch");
+  }
+  const audience = payload.aud;
+  if (audience !== 'authenticated' && !(Array.isArray(audience) &&
+      audience.every(value => typeof value === 'string') && audience.includes('authenticated'))) {
+    throw new UnauthorizedError("Token audience mismatch");
   }
 
   try {
@@ -287,21 +299,18 @@ export async function validateJWT(
   }
 
   // ── Signature is good. Only now resolve the role. ───────────────────────
-  let role =
-    payload.app_metadata?.role ??
-    payload.user_metadata?.role ??
-    payload.role ??
-    "user";
-
   const APP_ROLES = ["superadmin", "admin", "employee", "user", "haunt"];
-  if (!APP_ROLES.includes(role) || role === "authenticated") {
+  let role = payload.app_metadata?.role;
+  if (!APP_ROLES.includes(role)) {
+    role = "user";
     const sbKey =
       env?.SUPABASE_SERVICE_ROLE_KEY ||
       env?.SUPABASE_SERVICE_KEY ||
       env?.SUPABASE_ANON_KEY ||
       (globalThis as any).SUPABASE_ANON_KEY;
     if (sbUrl && sbKey) {
-      const hit = cachedRole(userId);
+      const cacheKey = JSON.stringify([expectedIss, userId]);
+      const hit = cachedRole(cacheKey);
       if (hit) {
         role = hit;
       } else {
@@ -319,18 +328,16 @@ export async function validateJWT(
             if (
               Array.isArray(profiles) &&
               profiles.length > 0 &&
-              profiles[0].role
+              APP_ROLES.includes(profiles[0]?.role)
             ) {
               role = profiles[0].role;
-              cacheRole(userId, role);
+              cacheRole(cacheKey, role);
             }
           }
         } catch {}
       }
     }
   }
-
-  if (role === "authenticated") role = "user";
 
   await logEvent(env, 'auth_success', { userId, role, email }, { level: 'info' });
 
