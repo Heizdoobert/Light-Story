@@ -63,7 +63,7 @@ jobs:
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@d239d1052f6f024a8d746d7e5aeddead63b9cb53
         with:
-          version: latest
+          version: 3.4.0
 
       - name: Apply Supabase migrations (BEFORE workers — code depends on new schema)
         if: ${{ env.SUPABASE_ACCESS_TOKEN != '' }}
@@ -80,19 +80,19 @@ jobs:
           # `migration up` aborts with MigrationMissingRemoteError. --include-all
           # applies exactly the pending set (already-verified: 13 on prod) and is
           # a no-op for the 23 already in the ledger.
-          # --remote <ref> is the supported form (replaces deprecated --linked).
+          # --remote=<ref> selects the target project.
           # --yes answers the interactive "Apply 13 migrations" confirmation (CI has no TTY;
           # without it the run aborts with "Re-run with --yes to confirm").
           #
           # Verified clean-room (DB seeded to the exact prod state: 23 applied,
           # ledger present): this applies all 13, leaves a 36-row ledger, and the
           # RLS smoke passes (stories_with_tags=200, stories.tags=400).
-          supabase migration up --yes --include-all --remote "$REF"
+          supabase migration up --yes --include-all --remote="$REF"
           # Post-check (READ-ONLY): dump the full local-vs-remote ledger for the
           # run log. `migration up` above already exits non-zero on any failure
           # (set -e), so this is an audit artifact, not a second gate.
           # (v3.4.0 has no 'migration status'; 'list' is the real subcommand.)
-          supabase migration list --remote "$REF" || true
+          supabase migration list --remote="$REF" || true
         working-directory: backend-supabase
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

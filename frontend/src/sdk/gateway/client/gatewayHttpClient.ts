@@ -2,6 +2,7 @@ import { getGatewayUrl } from '@/lib/utils/gateway-url';
 import {
   HttpClient,
   ClientConfig,
+  type RequestOptions,
   AdminClient,
   AnalyticsClient,
   ChaptersClient,
@@ -14,6 +15,12 @@ import {
   UserClient,
 } from '@light-story/sdk';
 import { ErrorsClient } from '../errors/errorsClient';
+
+function assertGatewayOrigin(url: URL): void {
+  if (url.origin !== getGatewayUrl() || url.username || url.password) {
+    throw new TypeError('Gateway request requires the configured origin.');
+  }
+}
 
 export class GatewayHttpClient extends HttpClient {
   private _admin?: AdminClient;
@@ -29,7 +36,15 @@ export class GatewayHttpClient extends HttpClient {
   private _user?: UserClient;
 
   constructor(config: ClientConfig = {}) {
-    super(config);
+    super({
+      ...config,
+      fetch(input, init) {
+        // Interceptors may rewrite a destination after buildUrl has validated it.
+        const url = new URL(input instanceof Request ? input.url : input);
+        assertGatewayOrigin(url);
+        return (config.fetch || globalThis.fetch)(input, init);
+      },
+    });
   }
 
   public get admin(): AdminClient {
@@ -92,6 +107,12 @@ export class GatewayHttpClient extends HttpClient {
       return this.config.baseUrl.replace(/\/+$/, '');
     }
     return getGatewayUrl().replace(/\/+$/, '');
+  }
+
+  public override buildUrl(path: string, params?: RequestOptions['params']): string {
+    const url = new URL(super.buildUrl(path, params));
+    assertGatewayOrigin(url);
+    return url.href;
   }
 
   protected override async resolveToken(explicitToken?: string | null): Promise<string | null> {

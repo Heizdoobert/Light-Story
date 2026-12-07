@@ -1,12 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { ROUTES } from "@/lib/constants/routes";
+import { getConfiguredGatewayOrigin } from "@/lib/utils/gateway-url";
 
 const ADMIN_ROLES = ["superadmin", "admin", "employee"];
 
 function addSecurityHeaders(res: NextResponse, isDev: boolean): NextResponse {
   const r2Domain = process.env.R2_CLOUDFLARE_STORAGE_DOMAIN || "*.r2.cloudflarestorage.com";
-  const workerDomain = process.env.NEXT_PUBLIC_GATEWAY_URL_PRODUCTION || "https://kv-worker.hhhuygiau.workers.dev";
+  const workerDomain = getConfiguredGatewayOrigin() ?? "";
   
   const csp = `
     default-src 'self';

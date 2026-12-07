@@ -219,5 +219,19 @@ describe('Phase P0 Edge Cases - http.ts (messageFromResponse & fetchApi)', () =>
         if (prevProd !== undefined) process.env.NEXT_PUBLIC_GATEWAY_URL_PRODUCTION = prevProd;
       }
     });
+
+    it('stops before loading a session or sending traffic without a production gateway', async () => {
+      vi.stubEnv('NODE_ENV', 'production');
+      vi.stubEnv('NEXT_PUBLIC_GATEWAY_URL', '');
+      vi.stubEnv('NEXT_PUBLIC_GATEWAY_URL_PRODUCTION', '');
+      vi.mocked(serverApi.createClient).mockClear();
+      try {
+        await expect(fetchApi('/route')).rejects.toThrow('Configure a valid gateway origin');
+        expect(serverApi.createClient).not.toHaveBeenCalled();
+        expect(global.fetch).not.toHaveBeenCalled();
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
   });
 });

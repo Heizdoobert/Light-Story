@@ -10,6 +10,7 @@
  *   6. Database IDOR & privilege protection (SQL migration assertions)
  */
 
+import { generateKeyPairSync, sign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -43,6 +44,7 @@ function buildToken(
     sub: '11111111-2222-3333-4444-555555555555',
     exp: Math.floor(Date.now() / 1000) + 3600,
     iss: 'https://example.supabase.co/auth/v1',
+    aud: 'authenticated',
     ...payload,
   });
   return `${header}.${body}.FAKESIG`;
@@ -85,81 +87,50 @@ describe('1. Role Privilege Escalation Protection (auth.ts)', () => {
     delete (globalThis as any).__JWKS_CACHE__;
   });
 
-  it('1a. user_metadata.role="admin" does NOT grant admin – defaults to "user" (token rejected at sig check)', async () => {
-    // A token with only user_metadata.role set (client-writable) must not escalate.
-    // validateJWT will reject at signature verification, never reaching role resolution.
-    const token = buildToken({ user_metadata: { role: 'admin' } });
-    vi.stubGlobal('fetch', stubFetch({ jwksKeys: [] }));
+  const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'test-kid', alg: 'ES256' };
 
-    await expect(validateJWT(token, baseEnv)).rejects.toBeInstanceOf(UnauthorizedError);
+  function signedFixture(claims: Record<string, unknown>): string {
+    const [header, payload] = buildToken(claims, { alg: 'ES256' }).split('.');
+    const input = header + '.' + payload;
+    const signature = sign('sha256', Buffer.from(input), { key: privateKey, dsaEncoding: 'ieee-p1363' });
+    return input + '.' + signature.toString('base64url');
+  }
 
-    // Confirm the rejection was NOT "Token expired" – it hit sig verification
-    await expect(validateJWT(token, baseEnv)).rejects.not.toThrow('Token expired');
+  it.each([
+    { sub: 'editable-metadata', claims: { user_metadata: { role: 'admin' } }, profile: null, role: 'user' },
+    { sub: 'top-level-role', claims: { role: 'admin' }, profile: null, role: 'user' },
+    { sub: 'trusted-claim', claims: { app_metadata: { role: 'employee' } }, profile: null, role: 'employee' },
+    { sub: 'trusted-profile', claims: { role: 'authenticated' }, profile: 'admin', role: 'admin' },
+    { sub: 'unknown-profile', claims: {}, profile: 'unknown', role: 'user' },
+    { sub: 'many-audiences', claims: { aud: ['reader', 'authenticated'] }, profile: null, role: 'user' },
+  ])('resolves $sub to $role after signature verification', async ({ sub, claims, profile, role }) => {
+    vi.stubGlobal('fetch', stubFetch({ profileRole: profile, jwksKeys: [jwk] }));
+    await expect(validateJWT(signedFixture({ sub, ...claims }), baseEnv)).resolves.toMatchObject({ userId: sub, role });
   });
 
-  it('1b. user_metadata.role="admin" with no app_metadata.role and no matching DB profile must NOT grant admin', async () => {
-    // Even if the JWKS were to pass (we simulate empty keys → sig fail), the
-    // role extracted from user_metadata must be ignored.
-    // We can verify the invariant by inspecting the payload directly:
-    // app_metadata is absent → role resolution path would fall back to DB → no DB role.
-    const token = buildToken({ user_metadata: { role: 'admin' } /* no app_metadata */ });
-    vi.stubGlobal('fetch', stubFetch({ profileRole: null, jwksKeys: [] }));
-
-    // Regardless of sig outcome (empty JWKS → rejected), the token must not silently
-    // grant admin.  The UnauthorizedError is the expected rejection.
-    await expect(validateJWT(token, baseEnv)).rejects.toBeInstanceOf(UnauthorizedError);
+  it('matches the configured public issuer independently of the internal Supabase URL', async () => {
+    const env = { ...baseEnv, SUPABASE_URL: 'http://kong:8000', SUPABASE_JWT_ISSUER: 'https://public.example/auth/v1' };
+    vi.stubGlobal('fetch', stubFetch({ jwksKeys: [jwk] }));
+    await expect(validateJWT(signedFixture({ iss: env.SUPABASE_JWT_ISSUER }), env)).resolves.toBeDefined();
+    await expect(validateJWT(signedFixture({ iss: env.SUPABASE_URL + '/auth/v1' }), env)).rejects.toThrow('issuer');
   });
 
-  it('1c. app_metadata.role="admin" is the authoritative path (would be granted if sig valid)', () => {
-    // We cannot produce a valid RS256 signature in a pure unit test, so instead
-    // we verify the extraction logic directly from the source invariant:
-    // `const appRole = payload.app_metadata?.role` takes precedence.
-    // The token below carries app_metadata.role='admin'; if signature were valid,
-    // role would resolve to 'admin'. We assert the token at least passes the
-    // pre-signature checks (exp/nbf) before failing on sig.
-    const now = Math.floor(Date.now() / 1000);
-    const token = buildToken({ app_metadata: { role: 'admin' }, exp: now + 3600 });
-    vi.stubGlobal('fetch', stubFetch({ jwksKeys: [] }));
-
-    // Should fail on signature (empty JWKS), not on "Token expired" or "Token not yet valid"
-    return expect(validateJWT(token, baseEnv))
-      .rejects.toSatisfy(
-        (e: unknown) =>
-          e instanceof UnauthorizedError &&
-          e.message !== 'Token expired' &&
-          e.message !== 'Token not yet valid',
-      );
-  });
-
-  it('1d. DB profile role="admin" is granted when profiles query returns admin', async () => {
-    // With no app_metadata.role, the code falls back to the DB profiles query.
-    // We verify the query is made and the role would be honoured IF the sig were valid.
-    // Since sig will fail (empty JWKS), we just confirm profiles are queried.
-    const fetchMock = stubFetch({ profileRole: 'admin', jwksKeys: [] });
+  it.each([
+    { claim: 'exp', value: undefined, message: 'expiration' },
+    { claim: 'exp', value: '1234567890', message: 'expiration' },
+    { claim: 'nbf', value: 'invalid', message: 'not-before' },
+    { claim: 'sub', value: '', message: 'subject' },
+    { claim: 'iss', value: undefined, message: 'issuer' },
+    { claim: 'iss', value: 'https://other.example/auth/v1', message: 'issuer' },
+    { claim: 'aud', value: undefined, message: 'audience' },
+    { claim: 'aud', value: ['other'], message: 'audience' },
+    { claim: 'aud', value: [123, 'authenticated'], message: 'audience' },
+  ])('rejects invalid $claim ($value)', async ({ claim, value, message }) => {
+    const fetchMock = stubFetch({ jwksKeys: [jwk] });
     vi.stubGlobal('fetch', fetchMock);
-
-    const token = buildToken({ /* no app_metadata */ });
-    await expect(validateJWT(token, baseEnv)).rejects.toBeInstanceOf(UnauthorizedError);
-
-    // Profiles query must NOT have been called because signature verification
-    // failed first (security ordering invariant – sig check before DB lookup).
-    const profileCalls = fetchMock.mock.calls.filter((c) => {
-      const url = typeof c[0] === 'string' ? c[0] : (c[0] as Request).url ?? '';
-      return url.includes('/rest/v1/profiles');
-    });
-    expect(profileCalls).toHaveLength(0);
-  });
-
-  it('1e. role "authenticated" from JWT is demoted to "user"', () => {
-    // The APP_ROLES list does not include 'authenticated'. Even if app_metadata
-    // carried it, the final guard `if (!role || !APP_ROLES.includes(role) || role === 'authenticated')`
-    // forces 'user'. We verify the guard by reading CLOCK_SKEW_SEC constant is exported
-    // (smoke-tests the import), and that tokens with role='authenticated' at the
-    // top-level payload field (not app_metadata) are rejected at sig stage.
-    expect(CLOCK_SKEW_SEC).toBe(60);
-    const token = buildToken({ role: 'authenticated' });
-    vi.stubGlobal('fetch', stubFetch({ jwksKeys: [] }));
-    return expect(validateJWT(token, baseEnv)).rejects.toBeInstanceOf(UnauthorizedError);
+    await expect(validateJWT(signedFixture({ [claim]: value }), baseEnv)).rejects.toThrow(message);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 
