@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { Header } from '@/components/navigation/Header';
@@ -138,6 +140,14 @@ describe('Header auth flow (public UI overhaul)', () => {
     const fav = screen.getAllByRole('link', { name: 'nav_bookmarks' }).find((a) => a.getAttribute('href') === ROUTES.USER.FAVORITES);
     expect(fav?.className).toContain('min-h-[44px]');
     expect(screen.getByRole('button', { name: 'logout' }).className).toContain('min-h-[44px]');
+  });
+
+  it('notification panel anchors in viewport on mobile and header actions meet 44px', () => {
+    const src = readFileSync(path.join(process.cwd(), 'src/components/ui/notification-bell.tsx'), 'utf8');
+    expect(src).toContain('max-sm:fixed');
+    expect(src).toContain('max-sm:inset-x-4');
+    expect(src).toContain('min-w-[44px]');
+    expect(src).toContain('min-h-[44px]');
   });
 
   it('mobile hamburger is named, exposes expanded state, and opens the drawer', async () => {
