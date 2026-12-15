@@ -1201,7 +1201,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                       setShowCategoryDropdown(false);
                       setCategoryFilter("");
                     }}
-                    className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-rose-500 cursor-pointer"
+                    className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-rose-500 cursor-pointer"
                     aria-label={t("header_close_categories")}
                   >
                     <X size={18} />
