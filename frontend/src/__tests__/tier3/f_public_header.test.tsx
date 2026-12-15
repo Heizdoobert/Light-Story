@@ -115,6 +115,21 @@ describe('Header auth flow (public UI overhaul)', () => {
     expect(state.push).not.toHaveBeenCalled();
   });
 
+  it('more-menu language and profile rows meet 44px target height', async () => {
+    render(<Header />);
+    fireEvent.click(screen.getByRole('button', { name: 'header_more_menu' }));
+    const langBtn = await screen.findByRole('button', { name: /English \(EN\)/ });
+    expect(langBtn.className).toContain('min-h-[44px]');
+  });
+
+  it('more-menu profile row meets 44px target height when logged in', async () => {
+    state.loggedIn = true;
+    render(<Header />);
+    fireEvent.click(screen.getByRole('button', { name: 'header_more_menu' }));
+    const profile = await screen.findByRole('link', { name: 'header_my_profile' });
+    expect(profile.className).toContain('min-h-[44px]');
+  });
+
   it('mobile hamburger is named, exposes expanded state, and opens the drawer', async () => {
     render(<Header />);
     const hamburger = screen.getByRole('button', { name: 'header_open_menu' });

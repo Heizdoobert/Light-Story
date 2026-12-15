@@ -520,7 +520,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                 >
                   <button
                     onClick={toggleLanguage}
-                    className="w-full text-left px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
+                    className="w-full text-left px-4 py-2.5 min-h-[44px] text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
                   >
                     <Globe size={16} className="text-orange-500" />
                     <span>{language === "VI" ? "English (EN)" : "Tiếng Việt (VI)"}</span>
@@ -537,7 +537,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                     <Link
                       href={ROUTES.USER.PROFILE}
                       onClick={() => setIsMoreMenuOpen(false)}
-                      className="w-full text-left px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
+                      className="w-full text-left px-4 py-2.5 min-h-[44px] text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
                     >
                       <User size={16} className="text-slate-400" />
                       <span>{t("header_my_profile")}</span>
