@@ -33,7 +33,7 @@ export default function PublicFooter() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-10">
           {/* Column 1: Brand & Community (Takes 2 cols on lg) */}
           <div className="lg:col-span-2 space-y-4">
-            <Link href={ROUTES.HOME} className="flex items-center gap-2.5 group w-fit">
+            <Link href={ROUTES.HOME} className="flex items-center gap-2.5 group w-fit min-h-[44px]">
               <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-orange-500 via-orange-600 to-amber-500 flex items-center justify-center text-white font-extrabold text-base shadow-sm shadow-orange-500/25 group-hover:scale-105 transition-transform">
                 L
               </div>
@@ -55,7 +55,7 @@ export default function PublicFooter() {
             <div className="pt-1 flex items-center gap-2.5">
               <Link
                 href={ROUTES.FANPAGE}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-orange-500 hover:text-white hover:border-orange-500 transition-all cursor-pointer shadow-2xs"
+                className="flex items-center gap-1.5 px-3 py-2 min-h-[44px] lg:min-h-0 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-orange-500 hover:text-white hover:border-orange-500 transition-all cursor-pointer shadow-2xs"
                 title={t('nav_fanpage')}
               >
                 <Globe size={14} className="text-orange-500" />
@@ -63,7 +63,7 @@ export default function PublicFooter() {
               </Link>
               <Link
                 href={ROUTES.GROUP}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-orange-500 hover:text-white hover:border-orange-500 transition-all cursor-pointer shadow-2xs"
+                className="flex items-center gap-1.5 px-3 py-2 min-h-[44px] lg:min-h-0 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-orange-500 hover:text-white hover:border-orange-500 transition-all cursor-pointer shadow-2xs"
                 title={t('nav_group')}
               >
                 <Users size={14} className="text-orange-500" />
@@ -82,7 +82,7 @@ export default function PublicFooter() {
               <li>
                 <Link
                   href={ROUTES.HOME}
-                  className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
+                  className="flex items-center min-h-[44px] lg:min-h-[24px] hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
                 >
                   {t('nav_home')}
                 </Link>
@@ -90,7 +90,7 @@ export default function PublicFooter() {
               <li>
                 <Link
                   href={ROUTES.GENRES}
-                  className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
+                  className="flex items-center min-h-[44px] lg:min-h-[24px] hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
                 >
                   {t('category_list_title')}
                 </Link>
@@ -98,7 +98,7 @@ export default function PublicFooter() {
               <li>
                 <Link
                   href={`${ROUTES.SEARCH}?sort=most_viewed`}
-                  className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
+                  className="flex items-center min-h-[44px] lg:min-h-[24px] hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
                 >
                   {t('nav_rankings')}
                 </Link>
@@ -106,7 +106,7 @@ export default function PublicFooter() {
               <li>
                 <Link
                   href={ROUTES.SEARCH}
-                  className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
+                  className="flex items-center min-h-[44px] lg:min-h-[24px] hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
                 >
                   {t('nav_search_comics')}
                 </Link>
@@ -114,7 +114,7 @@ export default function PublicFooter() {
               <li>
                 <Link
                   href={`${ROUTES.SEARCH}?sort=newest`}
-                  className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
+                  className="flex items-center min-h-[44px] lg:min-h-[24px] hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
                 >
                   {t('footer_new_updates')}
                 </Link>
@@ -132,7 +132,7 @@ export default function PublicFooter() {
               <li>
                 <Link
                   href={ROUTES.USER.FAVORITES}
-                  className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
+                  className="flex items-center min-h-[44px] lg:min-h-[24px] hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
                 >
                   {t('nav_bookmarks')}
                 </Link>
@@ -140,7 +140,7 @@ export default function PublicFooter() {
               <li>
                 <Link
                   href={ROUTES.USER.PROFILE}
-                  className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
+                  className="flex items-center min-h-[44px] lg:min-h-[24px] hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
                 >
                   {t('footer_user_profile')}
                 </Link>
@@ -148,7 +148,7 @@ export default function PublicFooter() {
               <li>
                 <Link
                   href={ROUTES.LOGIN}
-                  className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
+                  className="flex items-center min-h-[44px] lg:min-h-[24px] hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
                 >
                   {t('login')}
                 </Link>
@@ -156,7 +156,7 @@ export default function PublicFooter() {
               <li>
                 <Link
                   href={ROUTES.REGISTER}
-                  className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
+                  className="flex items-center min-h-[44px] lg:min-h-[24px] hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
                 >
                   {t('footer_register_account')}
                 </Link>
@@ -174,7 +174,7 @@ export default function PublicFooter() {
               <li>
                 <Link
                   href={ROUTES.GROUP}
-                  className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
+                  className="flex items-center min-h-[44px] lg:min-h-[24px] hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
                 >
                   {t('footer_contact')}
                 </Link>
@@ -201,7 +201,7 @@ export default function PublicFooter() {
           <button
             onClick={scrollToTop}
             aria-label={t('footer_back_to_top')}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-orange-500 hover:text-white dark:hover:bg-primary dark:hover:text-white text-slate-600 dark:text-slate-300 transition-all font-semibold text-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+            className="flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-orange-500 hover:text-white dark:hover:bg-primary dark:hover:text-white text-slate-600 dark:text-slate-300 transition-all font-semibold text-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
           >
             <span>{t('footer_back_to_top')}</span>
             <ArrowUp size={13} />

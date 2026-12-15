@@ -162,7 +162,7 @@ export const SearchPageContent: React.FC<{
                         params.delete("page");
                         router.push(`${ROUTES.SEARCH}?${params.toString()}`);
                       }}
-                      className="hover:text-red-500 transition-colors ml-0.5 p-1.5 -m-1.5 rounded-full flex items-center justify-center"
+                      className="hover:text-red-500 transition-colors ml-0.5 p-1.5 -m-1.5 rounded-full flex items-center justify-center relative before:absolute before:content-[''] before:-inset-[10px] before:rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
                       aria-label={t("search_remove_category").replace("{name}", cat)}
                     >
                       <X size={12} />

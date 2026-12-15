@@ -97,6 +97,9 @@ describe('UI/UX and Accessibility Standards (jakubkrehel/skills)', () => {
     // Desktop search submit button accessible name
     const searchButtons = screen.getAllByRole('button', { name: 'search' });
     expect(searchButtons.length).toBeGreaterThan(0);
+    const submitBtn = searchButtons.find((b) => b.className.includes('right-2'));
+    expect(submitBtn?.className).toContain('min-w-[44px]');
+    expect(submitBtn?.className).toContain('min-h-[44px]');
   });
 
   it('manages ARIA state on categories dropdown trigger button', () => {
