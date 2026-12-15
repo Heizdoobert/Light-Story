@@ -379,7 +379,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                     setShowResults(false);
                     searchInputRef.current?.focus();
                   }}
-                  className="absolute right-14 p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  className="absolute right-14 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                   aria-label={t("filter_clear_search")}
                 >
                   <X size={16} />
@@ -909,7 +909,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                       setShowCategoryDropdown(false);
                       setCategoryFilter("");
                     }}
-                    className="px-3.5 py-1.5 bg-orange-50 dark:bg-slate-800 text-orange-600 dark:text-orange-400 rounded-full font-bold text-xs hover:bg-orange-500 hover:text-white dark:hover:bg-primary dark:hover:text-white transition-all shrink-0"
+                    className="inline-flex items-center px-3.5 py-1.5 min-h-[44px] bg-orange-50 dark:bg-slate-800 text-orange-600 dark:text-orange-400 rounded-full font-bold text-xs hover:bg-orange-500 hover:text-white dark:hover:bg-primary dark:hover:text-white transition-all shrink-0"
                   >
                     {t("see_all")} »
                   </Link>
@@ -1020,7 +1020,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                         toast.error(t("logout_failed"));
                       }
                     }}
-                    className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white transition-colors cursor-pointer"
+                    className="p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white transition-colors cursor-pointer"
                     aria-label={t("logout")}
                     title={t("logout")}
                   >
@@ -1216,14 +1216,14 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                     value={categoryFilter}
                     onChange={(e) => setCategoryFilter(e.target.value)}
                     placeholder={t("header_filter_categories_placeholder")}
-                    className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/60"
+                    className="w-full pl-9 pr-12 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/60"
                   />
                   {categoryFilter && (
                     <button
                       type="button"
                       aria-label={t("header_clear_category")}
                       onClick={() => setCategoryFilter("")}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400"
                     >
                       <X size={13} />
                     </button>
