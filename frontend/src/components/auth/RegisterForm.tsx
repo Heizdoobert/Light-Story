@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Mail, Lock, KeyRound, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { useUser } from "@/hooks/features/use-user";
 import { useLanguage } from "@/context/LanguageContext";
-import { resetPasswordSchema } from "@/lib/schemas/auth";
+import { registerSchema } from "@/lib/schemas/auth";
 import { ROUTES } from "@/lib/constants/routes";
 import {
   AuthField,
@@ -15,6 +16,7 @@ import {
 } from "./AuthFormShell";
 
 export function RegisterForm() {
+  const router = useRouter();
   const { register } = useUser();
   const { t } = useLanguage();
   const [fullName, setFullName] = useState("");
@@ -26,28 +28,27 @@ export function RegisterForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const result = registerSchema.safeParse({
+      fullName: fullName.trim(),
+      email,
+      password,
+      confirmPassword,
+    });
+    if (!result.success) {
+      toast.error(t(result.error.issues[0].message));
+      return;
+    }
     setIsSubmitting(true);
     try {
-      if (!fullName.trim()) {
-        toast.error("Please enter your full name");
-        return;
-      }
-      const pw = resetPasswordSchema.safeParse({ password, confirmPassword });
-      if (!pw.success) {
-        toast.error(pw.error.issues[0].message);
-        return;
-      }
       await register(email, password, fullName.trim());
-      toast.success(
-        "Registration successful. Please check your email to verify your account.",
-      );
+      toast.success(t("auth_register_success"));
       setRegistered(true);
     } catch (err: unknown) {
       const message =
         err instanceof Error
           ? err.message
-          : "Authentication failed. Please check your credentials.";
-      toast.error(message || "Authentication failed. Please check your credentials.");
+          : t("auth_failed");
+      toast.error(message || t("auth_failed"));
     } finally {
       setIsSubmitting(false);
     }
@@ -58,10 +59,10 @@ export function RegisterForm() {
       <AuthFormShell
         title={t("auth_create_account")}
         subtitle={t("auth_create_account_subtitle")}
-        submitLabel={t("auth_create_account")}
+        submitLabel={t("auth_go_to_sign_in")}
         submitIcon={UserPlus}
         isSubmitting={false}
-        onSubmit={(e) => e.preventDefault()}
+        onSubmit={() => router.push(ROUTES.LOGIN)}
         footer={
           <Link href={ROUTES.LOGIN} className={authFooterLinkClass}>
             {t("auth_sign_in_link")}
@@ -69,8 +70,7 @@ export function RegisterForm() {
         }
       >
         <p className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
-          Registration successful. Please check your email to verify your
-          account.
+          {t("auth_register_success")}
         </p>
       </AuthFormShell>
     );
@@ -96,6 +96,7 @@ export function RegisterForm() {
         value={fullName}
         onChange={(e) => setFullName(e.target.value)}
         placeholder="Your name"
+        required
       />
       <AuthField
         label={t("auth_email_address")}
@@ -104,6 +105,7 @@ export function RegisterForm() {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         placeholder="you@example.com"
+        required
       />
       <AuthField
         label={t("auth_password")}
@@ -112,6 +114,7 @@ export function RegisterForm() {
         value={password}
         onChange={(e) => setPassword(e.target.value)}
         placeholder="••••••••"
+        required
       />
       <AuthField
         label={t("auth_confirm_password")}
@@ -120,6 +123,7 @@ export function RegisterForm() {
         value={confirmPassword}
         onChange={(e) => setConfirmPassword(e.target.value)}
         placeholder="••••••••"
+        required
       />
     </AuthFormShell>
   );

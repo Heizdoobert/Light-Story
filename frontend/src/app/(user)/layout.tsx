@@ -35,7 +35,7 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
       <Header />
       <div className="flex-1 flex max-w-7xl w-full mx-auto">
         <UserSidebar />
-        <main id="main-content" className="flex-1 p-6">{children}</main>
+        <main id="main-content" tabIndex={-1} className="flex-1 p-6 scroll-mt-24">{children}</main>
       </div>
       <PublicFooter />
     </div>

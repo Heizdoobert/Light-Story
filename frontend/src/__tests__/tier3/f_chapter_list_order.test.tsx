@@ -5,6 +5,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ComicDetailPageContent } from '@/components/comics/ComicDetailPageContent';
 import { ROUTES } from '@/lib/constants/routes';
+import { LanguageProvider } from '@/context/LanguageContext';
 import type { Chapter } from '@/types/entities';
 
 const state = vi.hoisted(() => ({
@@ -79,6 +80,8 @@ describe('ComicDetailPageContent chapter ordering (regression guard)', () => {
   let queryClient: QueryClient;
 
   beforeEach(() => {
+    document.documentElement.dataset.lang = 'VI';
+    window.localStorage.setItem('lightstory_language', 'VI');
     state.chapters = outOfOrderChapters;
     state.comic = comicFixture;
     queryClient = new QueryClient({
@@ -88,9 +91,11 @@ describe('ComicDetailPageContent chapter ordering (regression guard)', () => {
 
   it('sorts fetched chapters ascending by chapter_number, ignoring upload order', async () => {
     render(
-      <QueryClientProvider client={queryClient}>
-        <ComicDetailPageContent />
-      </QueryClientProvider>
+      <LanguageProvider>
+        <QueryClientProvider client={queryClient}>
+          <ComicDetailPageContent />
+        </QueryClientProvider>
+      </LanguageProvider>
     );
 
     await waitFor(() => {
@@ -101,9 +106,11 @@ describe('ComicDetailPageContent chapter ordering (regression guard)', () => {
 
   it('Đọc từ đầu links the lowest chapter_number, Đọc mới nhất the highest', async () => {
     render(
-      <QueryClientProvider client={queryClient}>
-        <ComicDetailPageContent />
-      </QueryClientProvider>
+      <LanguageProvider>
+        <QueryClientProvider client={queryClient}>
+          <ComicDetailPageContent />
+        </QueryClientProvider>
+      </LanguageProvider>
     );
 
     await waitFor(() => {

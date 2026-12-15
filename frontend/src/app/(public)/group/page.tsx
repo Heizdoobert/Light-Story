@@ -1,5 +1,5 @@
-import { UnderConstruction } from "@/components/shared/ui/UnderConstruction";
+import { CommunityPage } from "@/components/shared/ui/CommunityPage";
 
 export default function GroupPage() {
-  return <UnderConstruction titleKey="nav_group" />;
+  return <CommunityPage variant="group" />;
 }

@@ -267,7 +267,6 @@ export const AdRenderer: React.FC<AdRendererProps> = ({ position }) => {
     <section
       className={`ad-container overflow-hidden rounded-xl border border-slate-200/70 bg-slate-100/60 dark:border-slate-800/70 dark:bg-slate-900/50 ${SLOT_CLASSES[slotKey]}`}
       style={{ minHeight: `${runtime.minHeight}px` }}
-      aria-live="polite"
       data-ad-position={position}
     >
       <div

@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster, toast } from 'sonner';
 import { AuthProvider } from '@/context/AuthContext';
 import { ThemeProvider } from '@/context/ThemeContext';
-import { LanguageProvider } from '@/context/LanguageContext';
+import { LanguageProvider, type Language } from '@/context/LanguageContext';
 import { ErrorBoundary } from '@/components/errors/ErrorBoundary';
 import { useGlobalErrorHandler, getErrorMessage } from '@/hooks/common/useGlobalErrorHandler';
 
@@ -23,7 +23,12 @@ function GlobalErrorHandler({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-export function Providers({ children }: { children: React.ReactNode }) {
+type ProvidersProps = {
+  children: React.ReactNode;
+  initialLanguage?: Language;
+};
+
+export function Providers({ children, initialLanguage }: ProvidersProps) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -43,7 +48,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <ThemeProvider>
-            <LanguageProvider>
+            <LanguageProvider initialLanguage={initialLanguage}>
               <Toaster position="top-right" richColors closeButton />
               <GlobalErrorHandler>{children}</GlobalErrorHandler>
             </LanguageProvider>

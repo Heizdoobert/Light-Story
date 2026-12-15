@@ -247,7 +247,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       {/* 2-COLUMN: NEW UPDATES + TOP READS */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        <main className="lg:col-span-3 space-y-4">
+        <div className="lg:col-span-3 space-y-4">
           <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-2xl overflow-hidden shadow-sm">
             <SectionHeader
               icon={Clock}
@@ -314,7 +314,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
             )}
           </section>
-        </main>
+        </div>
 
         <aside className="lg:col-span-1">
           <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-2xl overflow-hidden shadow-sm lg:sticky lg:top-24">

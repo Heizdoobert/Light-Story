@@ -22,13 +22,16 @@ vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ user: null, profile: null, role: 'reader', signOut: vi.fn() }),
 }));
 
-vi.mock('@/context/LanguageContext', () => ({
-  useLanguage: () => ({
-    t: (key: string) => key,
-    language: 'EN',
-    setLanguage: () => {},
-  }),
-}));
+vi.mock('@/context/LanguageContext', async () => {
+  const { TRANSLATIONS } = await import('@/lib/i18n/translations');
+  return {
+    useLanguage: () => ({
+      t: (key: string) => TRANSLATIONS.EN[key] ?? key,
+      language: 'EN',
+      setLanguage: () => {},
+    }),
+  };
+});
 
 vi.mock('@/components/user/EditUserProfileModal', () => ({
   EditUserProfileModal: () => null,
@@ -45,25 +48,25 @@ vi.mock('@/components/reader/AdRenderer', () => ({
 }));
 
 describe('ProfilePageContent i18n', () => {
-  it('shows i18n key for not signed in heading', () => {
+  it('shows localized heading for not signed in state', () => {
     render(<ProfilePageContent />);
-    expect(screen.getByText('profile_not_signed_in')).toBeInTheDocument();
+    expect(screen.getByText('Not signed in')).toBeInTheDocument();
   });
 
-  it('shows i18n key for sign in prompt', () => {
+  it('shows localized sign-in prompt', () => {
     render(<ProfilePageContent />);
-    expect(screen.getByText('profile_sign_in_prompt')).toBeInTheDocument();
+    expect(screen.getByText('Sign in to view and manage your profile.')).toBeInTheDocument();
   });
 
-  it('shows i18n key for sign in button', () => {
+  it('shows localized sign in button', () => {
     render(<ProfilePageContent />);
-    expect(screen.getByRole('button', { name: /profile_sign_in/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Sign In/i })).toBeInTheDocument();
   });
 
   it('navigates to login on sign in click', () => {
     state.push.mockReset();
     render(<ProfilePageContent />);
-    fireEvent.click(screen.getByRole('button', { name: /profile_sign_in/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Sign In/i }));
     expect(state.push).toHaveBeenCalledWith(ROUTES.LOGIN);
   });
 });

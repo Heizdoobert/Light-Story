@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { useLanguage } from "@/context/LanguageContext";
 import Link from "next/link";
 import {
   ChevronLeft,
@@ -24,6 +25,7 @@ import { AdRenderer } from "@/components/reader/AdRenderer";
 import { ChapterCommentsSection } from "@/components/reader/ChapterCommentsSection";
 import { useReadChapterPresenter, type ReaderInitialData } from "@/hooks/presenters/useReadChapterPresenter";
 import { ROUTES } from "@/lib/constants/routes";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { formatChapterTitle, formatChapterNumber } from "@/sdk";
 import { revokeCbzPageUrls } from "@/lib/cbz/cbz-reader";
@@ -55,7 +57,6 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
     progress,
     theme,
     toggleTheme,
-    brightness,
     autoScrollSpeed,
     setAutoScrollSpeed,
     handleTouchStart,
@@ -72,6 +73,33 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
     changeReadingMode,
     currentPageIndex,
   } = useReadChapterPresenter(initialData);
+
+  const { language, t } = useLanguage();
+  const router = useRouter();
+
+  // Keyboard navigation: ArrowRight -> next chapter, ArrowLeft -> previous chapter
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      const editable =
+        target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.isContentEditable;
+      if (e.metaKey || e.ctrlKey || e.altKey || editable) return;
+      if (e.key === "ArrowRight" && nextChapter) {
+        e.preventDefault();
+        void router.push(ROUTES.CHAPTER_READER(comicId, nextChapter.id));
+        return;
+      }
+      if (e.key === "ArrowLeft" && prevChapter) {
+        e.preventDefault();
+        void router.push(ROUTES.CHAPTER_READER(comicId, prevChapter.id));
+        return;
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [comicId, nextChapter, prevChapter, router]);
 
   const [activeIndex, setActiveIndex] = useState(currentPageIndex || 0);
   const activeIndexRef = useRef(0);
@@ -159,7 +187,7 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
     return () => {
       observer.disconnect();
     };
-  }, [chapterId, images.length, activeIndex]);
+  }, [chapterId, images.length]);
 
   if (loading) {
     return (
@@ -173,10 +201,10 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
     return (
       <div className="min-h-screen bg-zinc-100 dark:bg-zinc-950 flex flex-col items-center justify-center">
         <h1 className="text-2xl font-bold text-slate-800 dark:text-white mb-4">
-          Không tìm thấy chương truyện
+          {t("reader_chapter_not_found")}
         </h1>
         <Link href={ROUTES.HOME} className="px-6 py-2 bg-primary text-white rounded-full">
-          Quay lại trang chủ
+          {t("reader_back_home")}
         </Link>
       </div>
     );
@@ -205,7 +233,7 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
           <h1 className="inline">{comic?.title || "Tên Truyện Đang Cập Nhật"}</h1>
         </Link>
         <div className="text-slate-500 dark:text-zinc-400 font-medium text-sm sm:text-base">
-          {formatChapterTitle(currentChapter?.chapter_number ?? "?", currentChapter?.title, { locale: "vi" })}
+          {formatChapterTitle(currentChapter?.chapter_number ?? "?", currentChapter?.title, { locale: language })}
         </div>
 
         <AdRenderer position="header" />
@@ -214,14 +242,13 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
       <div
         ref={containerRef}
         className={`w-full mx-auto bg-white dark:bg-black flex-1 flex flex-col items-center min-h-[60vh] transition-colors shadow-sm touch-pan-y ${fitScreen ? "max-w-full" : "max-w-[800px]"}`}
-        style={{ filter: `brightness(${brightness}%)` }}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
         onClick={() => setShowToolbar(!showToolbar)}
       >
         {images.length === 0 ? (
           <div className="py-20 text-slate-400 dark:text-zinc-500 font-medium">
-            Chương này chưa có nội dung (ảnh).
+            {t("reader_chapter_not_found")}
           </div>
         ) : readingMode === "single" ? (
           <div className="w-full flex flex-col items-center">
@@ -248,7 +275,7 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
                 disabled={activeIndex <= 0}
                 className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 disabled:opacity-40 font-bold text-xs sm:text-sm text-slate-700 dark:text-slate-200 transition-colors hover:bg-primary hover:text-white"
               >
-                Trang trước
+                {t("reader_prev_chapter")}
               </button>
               <span className="text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400">
                 {activeIndex + 1} / {images.length}
@@ -262,7 +289,7 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
                 disabled={activeIndex >= images.length - 1}
                 className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 disabled:opacity-40 font-bold text-xs sm:text-sm text-slate-700 dark:text-slate-200 transition-colors hover:bg-primary hover:text-white"
               >
-                Trang sau
+                {t("reader_next_chapter")}
               </button>
             </div>
           </div>
@@ -311,24 +338,44 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
       </div>
 
       <div className="w-full max-w-[800px] mx-auto px-2 sm:px-4 py-6 sm:py-8 flex items-center justify-between gap-3 sm:gap-4 border-t border-slate-200 dark:border-white/5 mt-4">
-        <Link
-          href={
-            prevChapter ? ROUTES.CHAPTER_READER(comicId, prevChapter.id) : "#"
-          }
-          className={chapterNavClass(prevChapter)}
-        >
-          <ChevronLeft size={18} />{" "}
-          <span className="line-clamp-1">Chương trước</span>
-        </Link>
-        <Link
-          href={
-            nextChapter ? ROUTES.CHAPTER_READER(comicId, nextChapter.id) : "#"
-          }
-          className={chapterNavClass(nextChapter)}
-        >
-          <span className="line-clamp-1">Chương sau</span>{" "}
-          <ChevronRight size={18} />
-        </Link>
+        {prevChapter ? (
+          <Link
+            href={ROUTES.CHAPTER_READER(comicId, prevChapter.id)}
+            className={chapterNavClass(prevChapter)}
+          >
+            <ChevronLeft size={18} />{" "}
+            <span className="line-clamp-1">{t("reader_prev_chapter")}</span>
+          </Link>
+        ) : (
+          <button
+            type="button"
+            disabled
+            aria-disabled="true"
+            className={chapterNavClass(prevChapter)}
+          >
+            <ChevronLeft size={18} />{" "}
+            <span className="line-clamp-1">{t("reader_prev_chapter")}</span>
+          </button>
+        )}
+        {nextChapter ? (
+          <Link
+            href={ROUTES.CHAPTER_READER(comicId, nextChapter.id)}
+            className={chapterNavClass(nextChapter)}
+          >
+            <span className="line-clamp-1">{t("reader_next_chapter")}</span>{" "}
+            <ChevronRight size={18} />
+          </Link>
+        ) : (
+          <button
+            type="button"
+            disabled
+            aria-disabled="true"
+            className={chapterNavClass(nextChapter)}
+          >
+            <span className="line-clamp-1">{t("reader_next_chapter")}</span>{" "}
+            <ChevronRight size={18} />
+          </button>
+        )}
       </div>
 
       {showThumbnails && (
@@ -358,13 +405,14 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
         className={`fixed bottom-0 left-0 right-0 z-[60] pointer-events-none transition-transform duration-300 ease-in-out ${
           showToolbar ? "translate-y-0" : "translate-y-full"
         }`}
+        inert={!showToolbar}
       >
         <div className="pointer-events-auto bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-slate-200/80 dark:border-slate-800 px-3 py-2 sm:py-2.5 pb-safe shadow-[0_-10px_30px_rgba(0,0,0,0.08)] dark:shadow-2xl transition-colors">
           <div className="max-w-[700px] mx-auto flex items-center justify-between gap-2">
             <Link
               href={ROUTES.HOME}
               className="p-2.5 sm:p-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition-all flex-shrink-0"
-              title="Trang chủ"
+              title={t("reader_home")}
             >
               <Home size={18} />
             </Link>
@@ -372,7 +420,7 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
             <button
               onClick={toggleTheme}
               className="p-2.5 sm:p-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition-all flex-shrink-0"
-              title={theme === "dark" ? "Sáng" : "Tối"}
+              title={theme === "dark" ? t("reader_theme_light") : t("reader_theme_dark")}
             >
               {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
             </button>
@@ -384,36 +432,41 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
                   ? "bg-amber-500 text-white shadow-md shadow-amber-500/30"
                   : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700"
               }`}
-              title={isBookmarked ? "Bỏ đánh dấu truyện" : "Đánh dấu truyện"}
-              aria-label={isBookmarked ? "Bỏ đánh dấu truyện" : "Đánh dấu truyện"}
+              title={isBookmarked ? t("reader_bookmark_remove") : t("reader_bookmark_add")}
+              aria-label={isBookmarked ? t("reader_bookmark_remove") : t("reader_bookmark_add")}
             >
               <Bookmark size={18} className={isBookmarked ? "fill-current" : ""} />
             </button>
 
-            <Link
-              href={
-                prevChapter
-                  ? ROUTES.CHAPTER_READER(comicId, prevChapter.id)
-                  : "#"
-              }
-              className={
-                `flex items-center justify-center p-2.5 sm:p-3 rounded-xl transition-all flex-shrink-0 ` +
-                (prevChapter
-                  ? "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-primary hover:text-white dark:hover:bg-primary dark:hover:text-white"
-                  : "bg-slate-50 dark:bg-slate-800/40 text-slate-300 dark:text-slate-700 pointer-events-none")
-              }
-              title="Chương trước"
-            >
-              <ChevronLeft size={18} />
-            </Link>
+            {prevChapter ? (
+              <Link
+                href={ROUTES.CHAPTER_READER(comicId, prevChapter.id)}
+                className="flex items-center justify-center p-2.5 sm:p-3 rounded-xl transition-all flex-shrink-0 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-primary hover:text-white dark:hover:bg-primary dark:hover:text-white"
+                title={t("reader_prev_chapter")}
+              >
+                <ChevronLeft size={18} />
+              </Link>
+            ) : (
+              <button
+                type="button"
+                disabled
+                aria-disabled="true"
+                className="flex items-center justify-center p-2.5 sm:p-3 rounded-xl transition-all flex-shrink-0 bg-slate-50 dark:bg-slate-800/40 text-slate-300 dark:text-slate-700"
+                title={t("reader_prev_chapter")}
+              >
+                <ChevronLeft size={18} />
+              </button>
+            )}
 
             <div className="flex-1 relative max-w-[280px] sm:max-w-[380px]">
               <button
                 onClick={() => setShowChapterMenu(!showChapterMenu)}
+                aria-expanded={showChapterMenu}
+                aria-haspopup="listbox"
                 className="w-full flex items-center justify-between gap-2 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white font-extrabold rounded-xl px-3.5 py-2 transition-all text-xs sm:text-sm shadow-md shadow-blue-500/25 dark:shadow-blue-900/40 hover:scale-[1.02] active:scale-[0.98] border border-white/20"
               >
                 <span className="truncate tracking-wide">
-                  {formatChapterNumber(currentChapter?.chapter_number, { locale: "vi" }) || currentChapter?.title || "Chọn chương"}
+                  {formatChapterNumber(currentChapter?.chapter_number, { locale: language }) || currentChapter?.title || t("reader_select_chapter")}
                 </span>
                 <List size={16} className="text-white/90 flex-shrink-0" />
               </button>
@@ -430,29 +483,32 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
                           : "text-slate-700 dark:text-slate-200 font-semibold"
                       }`}
                     >
-                      {formatChapterNumber(chap.chapter_number, { locale: "vi" }) || chap.title}
+                      {formatChapterNumber(chap.chapter_number, { locale: language }) || chap.title}
                     </button>
                   ))}
                 </div>
               )}
             </div>
 
-            <Link
-              href={
-                nextChapter
-                  ? ROUTES.CHAPTER_READER(comicId, nextChapter.id)
-                  : "#"
-              }
-              className={
-                `flex items-center justify-center p-2.5 sm:p-3 rounded-xl transition-all flex-shrink-0 ` +
-                (nextChapter
-                  ? "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-primary hover:text-white dark:hover:bg-primary dark:hover:text-white"
-                  : "bg-slate-50 dark:bg-slate-800/40 text-slate-300 dark:text-slate-700 pointer-events-none")
-              }
-              title="Chương sau"
-            >
-              <ChevronRight size={18} />
-            </Link>
+            {nextChapter ? (
+              <Link
+                href={ROUTES.CHAPTER_READER(comicId, nextChapter.id)}
+                className="flex items-center justify-center p-2.5 sm:p-3 rounded-xl transition-all flex-shrink-0 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-primary hover:text-white dark:hover:bg-primary dark:hover:text-white"
+                title={t("reader_next_chapter")}
+              >
+                <ChevronRight size={18} />
+              </Link>
+            ) : (
+              <button
+                type="button"
+                disabled
+                aria-disabled="true"
+                className="flex items-center justify-center p-2.5 sm:p-3 rounded-xl transition-all flex-shrink-0 bg-slate-50 dark:bg-slate-800/40 text-slate-300 dark:text-slate-700"
+                title={t("reader_next_chapter")}
+              >
+                <ChevronRight size={18} />
+              </button>
+            )}
 
             <button
               onClick={() => setShowThumbnails(!showThumbnails)}
@@ -461,7 +517,7 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
                   ? "bg-primary text-white shadow-md shadow-primary/30"
                   : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700"
               }`}
-              title="Xem ảnh nhỏ"
+              title={t("reader_thumbnails")}
             >
               <LayoutGrid size={18} />
             </button>
@@ -475,10 +531,10 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
               }`}
               title={
                 readingMode === "single"
-                  ? "Chế độ: Từng trang (Bấm chuyển sang cuộn dọc)"
-                  : "Chế độ: Cuộn dọc Webtoon (Bấm chuyển sang từng trang)"
+                  ? t("reader_mode_to_webtoon")
+                  : t("reader_mode_to_single")
               }
-              aria-label="Chuyển chế độ đọc"
+              aria-label={t("reader_mode_toggle")}
             >
               <BookOpen size={18} />
             </button>
@@ -486,8 +542,10 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
             <button
               onClick={handleDownload}
               disabled={downloading}
+              aria-label={t("reader_download_label")}
+              aria-busy={downloading}
               className="p-2.5 sm:p-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition-all flex-shrink-0 disabled:opacity-40"
-              title={downloading ? "Đang lưu..." : "Lưu offline"}
+              title={downloading ? t("reader_downloading") : t("reader_download_label")}
             >
               <Download size={18} />
             </button>
@@ -499,7 +557,7 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
                   ? "bg-primary text-white shadow-md shadow-primary/30"
                   : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700"
               }`}
-              title={fitScreen ? "Vừa khung hình" : "Vừa chiều rộng"}
+              title={fitScreen ? t("reader_fit_screen") : t("reader_fit_width")}
             >
               {fitScreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
             </button>
@@ -511,7 +569,7 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
                   ? "bg-primary text-white shadow-md shadow-primary/30"
                   : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700"
               }`}
-              title={autoAdvance ? "Tắt tự động" : "Tự động chuyển chương"}
+              title={autoAdvance ? t("reader_auto_advance_off") : t("reader_auto_advance_on")}
             >
               {autoAdvance ? <Play size={18} /> : <Square size={18} />}
             </button>
@@ -523,7 +581,7 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
                   ? "bg-primary text-white shadow-md shadow-primary/30"
                   : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700"
               }`}
-              title={autoScrollSpeed > 0 ? `Tốc độ cuộn: ${autoScrollSpeed}x` : "Cuộn tự động"}
+              title={autoScrollSpeed > 0 ? t("reader_scroll_speed") + `: ${autoScrollSpeed}x` : t("reader_auto_scroll")}
             >
               {autoScrollSpeed > 0 ? `${autoScrollSpeed}x` : "Cuộn"}
             </button>
@@ -531,7 +589,7 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
             <button
               onClick={scrollToTop}
               className="p-2.5 sm:p-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition-all flex-shrink-0"
-              title="Cuộn lên đầu trang"
+              title={t("reader_scroll_top")}
             >
               <ArrowUp size={18} />
             </button>

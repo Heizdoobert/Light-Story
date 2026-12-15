@@ -6,7 +6,6 @@ import {
   ArrowUp,
   Globe,
   Users,
-  ShieldCheck,
   Compass,
   User,
   FileCheck2,
@@ -51,13 +50,6 @@ export default function PublicFooter() {
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed max-w-sm">
               {t('footer_about')}
             </p>
-
-            {/* System Status Indicator */}
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-300 shadow-2xs">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-              <span>{t('footer_system_status')}</span>
-              <ShieldCheck size={13} className="text-emerald-500 shrink-0 ml-0.5" />
-            </div>
 
             {/* Social & Community Links */}
             <div className="pt-1 flex items-center gap-2.5">

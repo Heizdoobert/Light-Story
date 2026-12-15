@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
@@ -24,6 +24,7 @@ export const SearchPageContent: React.FC<{
 }) => {
   const router = useRouter();
   const {
+    language,
     t,
     keyword,
     category,
@@ -35,9 +36,14 @@ export const SearchPageContent: React.FC<{
     showFilter,
     setShowFilter,
     applyComicCoverFallback,
-    getVietnameseStatus,
   } = useSearchPresenter(initialCategory, initialData);
   const [inputValue, setInputValue] = useState(keyword);
+
+  // Keep the big search input in sync when navigating with a new keyword
+  // (e.g. header search while already on /search), incl. clearing.
+  useEffect(() => {
+    setInputValue(keyword);
+  }, [keyword]);
 
   return (
     <div className="min-h-screen bg-zinc-100 dark:bg-zinc-950 transition-colors duration-500 pb-20">
@@ -118,7 +124,7 @@ export const SearchPageContent: React.FC<{
                         router.push(`${ROUTES.SEARCH}?${params.toString()}`);
                       }}
                       className="hover:text-red-500 transition-colors ml-0.5"
-                      aria-label={`Remove ${cat}`}
+                      aria-label={t("search_remove_category").replace("{name}", cat)}
                     >
                       <X size={12} />
                     </button>
@@ -244,7 +250,7 @@ export const SearchPageContent: React.FC<{
                         <span
                           className={`px-1.5 py-0.5 rounded-md text-[8px] sm:text-[9px] font-black uppercase shadow-xs backdrop-blur-md ${getStatusStyles(comic.status)}`}
                         >
-                          {getVietnameseStatus(comic.status)}
+                          {t(comic.status === "completed" ? "status_completed" : "status_ongoing")}
                         </span>
                       </div>
                       {comic.tags && (
@@ -274,7 +280,7 @@ export const SearchPageContent: React.FC<{
                         </div>
                         {comic.updated_at && (
                           <div className="text-[9px] font-semibold text-slate-400 dark:text-slate-500 shrink-0">
-                            {new Date(comic.updated_at).toLocaleDateString("vi-VN")}
+                            {new Date(comic.updated_at).toLocaleDateString(language.toLowerCase())}
                           </div>
                         )}
                       </div>

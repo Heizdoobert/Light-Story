@@ -6,10 +6,12 @@ import {
   containsSpoiler,
 } from "@/components/shared/SpoilerText";
 import { ChapterCommentsSection } from "@/components/reader/ChapterCommentsSection";
+import { LanguageProvider } from "@/context/LanguageContext";
 
 describe("Tier 1 System Update Suite", () => {
   beforeEach(() => {
     localStorage.clear();
+    document.documentElement.dataset.lang = "VI";
   });
 
   describe("Web App Manifest (PWA)", () => {
@@ -62,7 +64,9 @@ describe("Tier 1 System Update Suite", () => {
   describe("ChapterCommentsSection Component", () => {
     it("renders comments UI and allows adding new comment with spoiler", () => {
       render(
-        <ChapterCommentsSection chapterId="chap-123" comicId="comic-abc" />
+        <LanguageProvider initialLanguage="VI">
+          <ChapterCommentsSection chapterId="chap-123" comicId="comic-abc" />
+        </LanguageProvider>,
       );
 
       // Verify header is present
@@ -99,7 +103,9 @@ describe("Tier 1 System Update Suite", () => {
 
     it("inserts spoiler template when clicking Chèn Spoiler button", () => {
       render(
-        <ChapterCommentsSection chapterId="chap-456" comicId="comic-xyz" />
+        <LanguageProvider initialLanguage="VI">
+          <ChapterCommentsSection chapterId="chap-456" comicId="comic-xyz" />
+        </LanguageProvider>,
       );
 
       const spoilerInsertBtn = screen.getByRole("button", {

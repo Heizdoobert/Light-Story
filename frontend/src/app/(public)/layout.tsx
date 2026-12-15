@@ -13,7 +13,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         Bỏ qua điều hướng
       </a>
       <Header />
-      <main id="main-content" className="flex-grow w-full">{children}</main>
+      <main id="main-content" tabIndex={-1} className="flex-grow w-full scroll-mt-24">{children}</main>
       <PublicFooter />
     </div>
   );

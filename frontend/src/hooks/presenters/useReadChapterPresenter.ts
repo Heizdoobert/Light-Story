@@ -73,7 +73,6 @@ export function useReadChapterPresenter(initialData?: ReaderInitialData | null) 
   const [downloading, setDownloading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [readingMode, setReadingMode] = useState<'webtoon' | 'single' | 'double'>('webtoon');
-  const [brightness, setBrightness] = useState(100);
   const [currentPageIndex, setCurrentPageIndex] = useState(0);
   const [autoScrollSpeed, setAutoScrollSpeed] = useState<number>(0);
   const autoScrollSpeedRef = useRef<number>(0);
@@ -162,20 +161,12 @@ export function useReadChapterPresenter(initialData?: ReaderInitialData | null) 
     try {
       const mode = localStorage.getItem('reader:readingMode');
       if (mode && (mode === 'webtoon' || mode === 'single' || mode === 'double')) setReadingMode(mode);
-      const b = localStorage.getItem('reader:brightness');
-      if (b && !isNaN(Number(b))) setBrightness(Number(b));
     } catch {}
   }, []);
 
   const changeReadingMode = (mode: 'webtoon' | 'single' | 'double') => {
     setReadingMode(mode);
     try { localStorage.setItem('reader:readingMode', mode); } catch {}
-  };
-
-  const changeBrightness = (val: number) => {
-    const clamped = Math.max(40, Math.min(100, val));
-    setBrightness(clamped);
-    try { localStorage.setItem('reader:brightness', String(clamped)); } catch {}
   };
 
   const restoreDoneRef = useRef(false);
@@ -487,8 +478,6 @@ export function useReadChapterPresenter(initialData?: ReaderInitialData | null) 
     handleDownload,
     readingMode,
     changeReadingMode,
-    brightness,
-    changeBrightness,
     currentPageIndex,
     autoScrollSpeed,
     setAutoScrollSpeed,

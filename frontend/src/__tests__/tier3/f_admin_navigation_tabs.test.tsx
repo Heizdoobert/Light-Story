@@ -23,13 +23,16 @@ vi.mock("@/context/AuthContext", () => ({
   }),
 }));
 
-vi.mock("@/context/LanguageContext", () => ({
-  useLanguage: () => ({
-    language: "VI",
-    setLanguage: vi.fn(),
-    t: (key: string) => key,
-  }),
-}));
+vi.mock("@/context/LanguageContext", async () => {
+  const { TRANSLATIONS } = await import("@/lib/i18n/translations");
+  return {
+    useLanguage: () => ({
+      language: "VI" as const,
+      setLanguage: vi.fn(),
+      t: (key: string) => TRANSLATIONS.VI[key] ?? key,
+    }),
+  };
+});
 
 vi.mock("@/context/ThemeContext", () => ({
   useTheme: () => ({
@@ -59,7 +62,7 @@ describe("Admin Navigation & Quick Tabs", () => {
     render(<AdminHeader />);
 
     // Breadcrumb
-    const breadcrumb = screen.getByRole("navigation", { name: "Breadcrumb" });
+    const breadcrumb = screen.getByRole("navigation", { name: "Điều hướng breadcrumb" });
     expect(breadcrumb).toBeInTheDocument();
     expect(within(breadcrumb).getByText("Admin")).toBeInTheDocument();
     expect(within(breadcrumb).getByText("Truyện")).toBeInTheDocument();
@@ -69,7 +72,7 @@ describe("Admin Navigation & Quick Tabs", () => {
     expect(publicLink).toHaveAttribute("href", ROUTES.HOME);
 
     // Quick Tabs Strip
-    const quickTabs = screen.getByRole("navigation", { name: "QuickTabs" });
+    const quickTabs = screen.getByRole("navigation", { name: "Điều hướng nhanh" });
     expect(within(quickTabs).getByText("Truyện")).toBeInTheDocument();
     expect(within(quickTabs).getByText("Tổng quan")).toBeInTheDocument();
     expect(within(quickTabs).getByText("Chương")).toBeInTheDocument();
@@ -82,7 +85,7 @@ describe("Admin Navigation & Quick Tabs", () => {
     mockAuth.role = "employee";
     render(<AdminHeader />);
 
-    const quickTabs = screen.getByRole("navigation", { name: "QuickTabs" });
+    const quickTabs = screen.getByRole("navigation", { name: "Điều hướng nhanh" });
 
     // Employee sees comics, chapters, categories
     expect(within(quickTabs).getByText("Truyện")).toBeInTheDocument();
@@ -112,7 +115,7 @@ describe("Admin Navigation & Quick Tabs", () => {
     expect(screen.getByText("Hệ thống & Vận hành")).toBeInTheDocument();
 
     // Core navigation items inside groups
-    expect(screen.getByText("nav_comics")).toBeInTheDocument();
-    expect(screen.getByText("nav_chapters")).toBeInTheDocument();
+    expect(screen.getByText("Quản lý truyện")).toBeInTheDocument();
+    expect(screen.getByText("Quản lý chương")).toBeInTheDocument();
   });
 });

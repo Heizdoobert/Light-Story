@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { SearchPageContent } from '@/components/comics/SearchPageContent';
 import { ROUTES } from '@/lib/constants/routes';
 
-const state = vi.hoisted(() => ({ push: vi.fn() }));
+const state = vi.hoisted(() => ({ push: vi.fn(), keyword: '' }));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: state.push }),
@@ -11,8 +11,9 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/hooks/presenters/useSearchPresenter', () => ({
   useSearchPresenter: () => ({
+    language: 'VI' as const,
     t: (key: string) => key,
-    keyword: '',
+    keyword: state.keyword,
     category: 'all',
     currentPage: 1,
     comics: [],
@@ -22,7 +23,6 @@ vi.mock('@/hooks/presenters/useSearchPresenter', () => ({
     showFilter: false,
     setShowFilter: vi.fn(),
     applyComicCoverFallback: vi.fn(),
-    getVietnameseStatus: () => 'Published',
   }),
 }));
 
@@ -84,6 +84,21 @@ describe('SearchPageContent big input', () => {
   it('shows filter button', () => {
     render(<SearchPageContent />);
     expect(screen.getByText('filter_button')).toBeInTheDocument();
+  });
+
+  it('syncs input when keyword prop changes (header search while on /search)', () => {
+    state.keyword = '';
+    const { rerender } = render(<SearchPageContent />);
+    const input = screen.getByRole('textbox') as HTMLInputElement;
+    expect(input.value).toBe('');
+
+    state.keyword = 'naruto';
+    rerender(<SearchPageContent />);
+    expect(input.value).toBe('naruto');
+
+    state.keyword = '';
+    rerender(<SearchPageContent />);
+    expect(input.value).toBe('');
   });
 
   it('shows sort dropdown container', () => {
