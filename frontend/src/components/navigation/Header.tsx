@@ -491,14 +491,14 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
               {...bounceClick}
               onClick={() => (onLoginClick ? onLoginClick() : router.push(ROUTES.LOGIN))}
               aria-label={t("login")}
-              className="md:hidden min-w-[46px] min-h-[46px] flex items-center justify-center rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 text-white shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+              className="lg:hidden min-w-[46px] min-h-[46px] flex items-center justify-center rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 text-white shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
             >
               <LogIn size={20} />
             </motion.button>
           )}
 
           {/* More menu on mobile below md */}
-          <div className="relative md:hidden" ref={moreMenuRef}>
+          <div className="relative lg:hidden" ref={moreMenuRef}>
             <motion.button
               {...bounceClick}
               onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
@@ -560,7 +560,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
           </div>
 
           {/* Desktop inline controls */}
-          <div className="hidden md:flex items-center gap-2.5 sm:gap-3.5">
+          <div className="hidden lg:flex items-center gap-2.5 sm:gap-3.5">
             {/* Language Switcher */}
             <motion.button
               {...bounceClick}
