@@ -103,3 +103,11 @@ describe('drawer category chips 44px target (source classes)', () => {
     expect(src.split('\n').some((l) => l.includes('px-2.5 py-2 min-h-[44px]'))).toBe(true);
   });
 });
+
+describe('sheet and megamenu tiles 44px target (source classes)', () => {
+  it('tile classes carry min-h-[44px]', () => {
+    const src = readFileSync(path.join(process.cwd(), 'src/components/navigation/Header.tsx'), 'utf8');
+    expect(src).toContain('p-3 min-h-[44px] flex items-center');
+    expect(src).toContain('justify-between p-2 min-h-[44px]');
+  });
+});

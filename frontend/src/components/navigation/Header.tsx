@@ -914,7 +914,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                         setShowCategoryDropdown(false);
                         setCategoryFilter("");
                       }}
-                      className="group flex items-center justify-between p-2 rounded-xl border border-slate-100 dark:border-slate-800/80 bg-slate-50/60 dark:bg-slate-950/60 hover:bg-orange-500 hover:border-orange-500 dark:hover:bg-primary dark:hover:border-orange-500 transition-all cursor-pointer"
+                      className="group flex items-center justify-between p-2 min-h-[44px] rounded-xl border border-slate-100 dark:border-slate-800/80 bg-slate-50/60 dark:bg-slate-950/60 hover:bg-orange-500 hover:border-orange-500 dark:hover:bg-primary dark:hover:border-orange-500 transition-all cursor-pointer"
                     >
                       <span className="font-medium text-slate-700 dark:text-slate-200 group-hover:text-white truncate">
                         {cat.name}
@@ -1231,7 +1231,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                         setShowCategoryDropdown(false);
                         setCategoryFilter("");
                       }}
-                      className="p-3 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-orange-500 hover:text-white transition-all text-center truncate"
+                      className="p-3 min-h-[44px] flex items-center rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-orange-500 hover:text-white transition-all text-center truncate"
                     >
                       {cat.name}
                     </Link>
