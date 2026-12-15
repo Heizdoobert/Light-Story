@@ -59,6 +59,7 @@ describe("PublicFooter Component", () => {
 
     const backToTopBtn = screen.getByRole("button", { name: "footer_back_to_top" });
     expect(backToTopBtn).toBeInTheDocument();
+    expect(backToTopBtn.className).toContain("min-h-[44px]");
 
     fireEvent.click(backToTopBtn);
     expect(scrollToMock).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
