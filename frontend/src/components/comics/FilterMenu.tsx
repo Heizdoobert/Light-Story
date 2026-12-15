@@ -51,6 +51,9 @@ export const FilterMenu: React.FC<FilterMenuProps> = ({
   const [categorySearchTerm, setCategorySearchTerm] = useState("");
   const [showAllCategories, setShowAllCategories] = useState(false);
   const sortRef = useRef<HTMLDivElement>(null);
+  const sortTriggerRef = useRef<HTMLButtonElement>(null);
+  const sortOptionRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const [sortPendingFocus, setSortPendingFocus] = useState<number | null>(null);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -61,6 +64,13 @@ export const FilterMenu: React.FC<FilterMenuProps> = ({
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    if (isSortOpen && sortPendingFocus !== null) {
+      sortOptionRefs.current[sortPendingFocus]?.focus();
+      setSortPendingFocus(null);
+    }
+  }, [isSortOpen, sortPendingFocus]);
 
   const toggleCategory = (catName: string) => {
     setSelectedCategories((prev) => {
@@ -85,6 +95,63 @@ export const FilterMenu: React.FC<FilterMenuProps> = ({
   const visibleCategories = showAllCategories ? filteredCategories : filteredCategories.slice(0, 12);
   const hasMore = filteredCategories.length > 12;
 
+  const FILTER_SORT_OPTIONS = [
+    { value: "newest" as SortOption, label: t("sort_newest") },
+    { value: "most_viewed" as SortOption, label: t("sort_most_viewed") },
+    { value: "oldest" as SortOption, label: t("sort_oldest") },
+  ];
+
+  const focusSortOption = (index: number) => {
+    sortOptionRefs.current[index]?.focus();
+  };
+
+  const handleSortKeyDown = (event: React.KeyboardEvent) => {
+    const activeIndex = sortOptionRefs.current.indexOf(
+      document.activeElement as HTMLDivElement,
+    );
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const direction = event.key === "ArrowDown" ? 1 : -1;
+      if (!isSortOpen) {
+        const selectedIndex = FILTER_SORT_OPTIONS.findIndex(
+          (option) => option.value === sort,
+        );
+        setIsSortOpen(true);
+        setSortPendingFocus(selectedIndex >= 0 ? selectedIndex : 0);
+        return;
+      }
+      const nextIndex =
+        activeIndex < 0
+          ? FILTER_SORT_OPTIONS.findIndex((option) => option.value === sort)
+          : Math.min(
+              Math.max(activeIndex + direction, 0),
+              FILTER_SORT_OPTIONS.length - 1,
+            );
+      focusSortOption(nextIndex >= 0 ? nextIndex : 0);
+    } else if (event.key === "Home" && isSortOpen) {
+      event.preventDefault();
+      focusSortOption(0);
+    } else if (event.key === "End" && isSortOpen) {
+      event.preventDefault();
+      focusSortOption(FILTER_SORT_OPTIONS.length - 1);
+    } else if (
+      (event.key === "Enter" || event.key === " ") &&
+      isSortOpen &&
+      activeIndex >= 0
+    ) {
+      event.preventDefault();
+      setSort(FILTER_SORT_OPTIONS[activeIndex].value);
+      setIsSortOpen(false);
+      sortTriggerRef.current?.focus();
+    } else if (event.key === "Escape" && isSortOpen) {
+      event.preventDefault();
+      setIsSortOpen(false);
+      sortTriggerRef.current?.focus();
+    } else if (event.key === "Tab" && isSortOpen) {
+      setIsSortOpen(false);
+    }
+  };
+
   const handleApply = () => {
     const categoryStr = selectedCategories.size > 0
       ? Array.from(selectedCategories).join(",")
@@ -106,7 +173,7 @@ export const FilterMenu: React.FC<FilterMenuProps> = ({
     <div className="flex flex-col gap-5 w-full">
       {/* 1. Search Input */}
       <div className="space-y-1.5">
-        <label className="text-xs font-bold text-slate-500 dark:text-slate-400 ml-1 uppercase tracking-wider">
+        <label htmlFor="filter-search-input" className="text-xs font-bold text-slate-500 dark:text-slate-400 ml-1 uppercase tracking-wider">
           {t("search_label")}
         </label>
         <div className="relative w-full">
@@ -115,6 +182,7 @@ export const FilterMenu: React.FC<FilterMenuProps> = ({
             size={18}
           />
           <input
+            id="filter-search-input"
             type="text"
             placeholder={t("search_placeholder")}
             value={searchInput}
@@ -125,7 +193,7 @@ export const FilterMenu: React.FC<FilterMenuProps> = ({
           {searchInput && (
             <button
               onClick={() => setSearchInput("")}
-              aria-label="Clear search"
+              aria-label={t("filter_clear_search")}
               className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-red-500 transition-colors"
             >
               <XCircle size={16} />
@@ -138,9 +206,9 @@ export const FilterMenu: React.FC<FilterMenuProps> = ({
         {/* 2. Multi-Select Category Chips */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between ml-1">
-            <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+            <span id="filter-category-label" className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               {t("category_label")}
-            </label>
+            </span>
             {selectedCategories.size > 0 && (
               <button
                 onClick={clearCategories}
@@ -160,6 +228,7 @@ export const FilterMenu: React.FC<FilterMenuProps> = ({
             />
             <input
               type="text"
+              aria-label={t("quick_search_category")}
               placeholder={t("quick_search_category")}
               value={categorySearchTerm}
               onChange={(e) => setCategorySearchTerm(e.target.value)}
@@ -168,7 +237,7 @@ export const FilterMenu: React.FC<FilterMenuProps> = ({
           </div>
 
           {/* Category chips */}
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2" role="group" aria-labelledby="filter-category-label">
             {visibleCategories.length > 0 ? (
               visibleCategories.map((cat) => {
                 const catName = cat.name || cat.id || t("unnamed");
@@ -177,6 +246,7 @@ export const FilterMenu: React.FC<FilterMenuProps> = ({
                   <motion.button
                     key={cat.id}
                     type="button"
+                    aria-pressed={isSelected}
                     whileTap={{ scale: 0.95 }}
                     onClick={() => toggleCategory(catName)}
                     className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-all ${
@@ -209,15 +279,21 @@ export const FilterMenu: React.FC<FilterMenuProps> = ({
         </div>
 
         {/* 3. Sort Dropdown */}
-        <div className="space-y-1.5 relative" ref={sortRef}>
-          <label className="text-xs font-bold text-slate-500 dark:text-slate-400 ml-1 uppercase tracking-wider">
+        <div className="space-y-1.5 relative" ref={sortRef} onKeyDown={handleSortKeyDown}>
+          <span id="filter-sort-label" className="block text-xs font-bold text-slate-500 dark:text-slate-400 ml-1 uppercase tracking-wider">
             {t("sort_by_label")}
-          </label>
-          <div
+          </span>
+          <button
+            type="button"
+            ref={sortTriggerRef}
+            id="filter-sort-button"
             onClick={() => setIsSortOpen(!isSortOpen)}
-            className="w-full flex items-center justify-between py-3.5 px-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/50 rounded-2xl text-sm font-semibold text-slate-700 dark:text-slate-200 cursor-pointer hover:border-slate-300 dark:hover:border-slate-600 transition-colors"
+            aria-haspopup="listbox"
+            aria-expanded={isSortOpen}
+            aria-labelledby="filter-sort-label filter-sort-value"
+            className="w-full flex items-center justify-between py-3.5 px-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/50 rounded-2xl text-sm font-semibold text-slate-700 dark:text-slate-200 cursor-pointer hover:border-slate-300 dark:hover:border-slate-600 transition-colors text-left focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
           >
-            <span>
+            <span id="filter-sort-value">
               {sort === "newest"
                 ? t("sort_newest")
                 : sort === "most_viewed"
@@ -226,32 +302,40 @@ export const FilterMenu: React.FC<FilterMenuProps> = ({
             </span>
             <ChevronDown
               size={18}
+              aria-hidden="true"
               className={`text-slate-400 transition-transform duration-300 ${isSortOpen ? "rotate-180" : ""}`}
             />
-          </div>
+          </button>
 
           {isSortOpen && (
             <motion.div
+              role="listbox"
+              aria-labelledby="filter-sort-label"
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               className="absolute z-50 w-full mt-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl overflow-hidden p-2"
             >
-              {[
-                { value: "newest", label: t("sort_newest") },
-                { value: "most_viewed", label: t("sort_most_viewed") },
-                { value: "oldest", label: t("sort_oldest") },
-              ].map((option) => (
+              {FILTER_SORT_OPTIONS.map((option, index) => (
                 <div
                   key={option.value}
-                  onClick={() => {
-                    setSort(option.value as SortOption);
-                    setIsSortOpen(false);
+                  ref={(element) => {
+                    sortOptionRefs.current[index] = element;
                   }}
-                  className={`flex items-center justify-between px-4 py-2.5 rounded-xl cursor-pointer text-sm font-medium transition-colors ${sort === option.value ? "bg-blue-50 dark:bg-slate-700/50 text-blue-600 dark:text-blue-400" : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/30"}`}
+                  role="option"
+                  aria-selected={sort === option.value}
+                  tabIndex={-1}
+                  onClick={() => {
+                    setSort(option.value);
+                    setIsSortOpen(false);
+                    sortTriggerRef.current?.focus();
+                  }}
+                  className={`flex items-center justify-between px-4 py-2.5 rounded-xl cursor-pointer text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none ${sort === option.value ? "bg-blue-50 dark:bg-slate-700/50 text-blue-600 dark:text-blue-400" : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/30"}`}
                 >
                   {option.label}
-                  {sort === option.value && <span className="text-blue-500">✓</span>}
+                  {sort === option.value && (
+                    <span className="text-blue-500" aria-hidden="true">✓</span>
+                  )}
                 </div>
               ))}
             </motion.div>

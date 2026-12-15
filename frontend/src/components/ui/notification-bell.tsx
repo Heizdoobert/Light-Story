@@ -29,6 +29,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ role }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -77,8 +78,18 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ role }) => {
         setIsOpen(false);
       }
     };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, []);
 
   const handleToggle = () => {
@@ -102,11 +113,15 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ role }) => {
   return (
     <div className="relative" ref={dropdownRef}>
       <motion.button
+        ref={triggerRef}
         whileTap={{ scale: 0.92 }}
         whileHover={{ scale: 1.05 }}
         onClick={handleToggle}
         className="relative min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-orange-50 dark:hover:bg-primary/30 hover:text-orange-600 dark:hover:text-accent transition-all duration-300"
-        aria-label="Notifications"
+        aria-label={unreadCount > 0 ? `${t('notifications')} (${unreadCount})` : t('notifications')}
+        aria-haspopup="true"
+        aria-expanded={isOpen}
+        aria-controls="notification-panel"
         title={t('notifications')}
       >
         <Bell size={20} />
@@ -121,6 +136,9 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ role }) => {
       <AnimatePresence>
         {isOpen && (
           <motion.div
+            id="notification-panel"
+            role="region"
+            aria-label={t('notifications')}
             initial={{ opacity: 0, y: 10, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
@@ -139,6 +157,8 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ role }) => {
               <div className="flex items-center gap-2">
                 {unreadCount > 0 && (
                   <button
+                    type="button"
+                    aria-label={t('mark_all_read')}
                     onClick={handleMarkAllRead}
                     className="p-1.5 rounded-lg text-slate-400 hover:text-orange-600 hover:bg-orange-50 dark:hover:bg-[#000b13] dark:hover:text-accent transition-all text-xs font-bold flex items-center gap-1"
                     title={t('mark_all_read')}
@@ -148,6 +168,8 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ role }) => {
                 )}
                 {notifications.length > 0 && (
                   <button
+                    type="button"
+                    aria-label={t('clear_all')}
                     onClick={handleClearAll}
                     className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-[#000b13] dark:hover:text-accent transition-all text-xs font-bold"
                     title={t('clear_all')}
@@ -165,10 +187,11 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ role }) => {
                 </div>
               ) : (
                 notifications.map((item) => (
-                  <div
+                  <button
+                    type="button"
                     key={item.id}
                     onClick={() => handleMarkItemRead(item.id)}
-                    className={`p-4 flex items-start gap-3 cursor-pointer transition-colors ${
+                    className={`w-full text-left p-4 flex items-start gap-3 cursor-pointer transition-colors ${
                       item.read
                         ? 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400'
                         : 'bg-orange-50/50 dark:bg-slate-950 text-slate-900 dark:text-white'
@@ -191,7 +214,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ role }) => {
                       <p className="text-xs mt-1 text-slate-600 dark:text-slate-300 line-clamp-2">{item.message}</p>
                       <span className="text-[10px] font-medium text-slate-400 mt-1 block">{item.timestamp}</span>
                     </div>
-                  </div>
+                  </button>
                 ))
               )}
             </div>

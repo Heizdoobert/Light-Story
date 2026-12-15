@@ -3,6 +3,7 @@
 
 import { useState } from 'react';
 import { Bookmark } from 'lucide-react';
+import { useLanguage } from '@/context/LanguageContext';
 import { cn } from '@/lib/utils/cn';
 
 export interface BookmarkButtonProps {
@@ -12,6 +13,7 @@ export interface BookmarkButtonProps {
 
 export function BookmarkButton({ comicId, className = '' }: BookmarkButtonProps) {
   const [isBookmarked, setIsBookmarked] = useState(false);
+  const { t } = useLanguage();
 
   const toggle = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -23,6 +25,7 @@ export function BookmarkButton({ comicId, className = '' }: BookmarkButtonProps)
     <button
       type="button"
       data-comic-id={comicId}
+      aria-pressed={isBookmarked}
       onClick={toggle}
       className={cn(
         'inline-flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-xs transition-all border-2',
@@ -33,7 +36,7 @@ export function BookmarkButton({ comicId, className = '' }: BookmarkButtonProps)
       )}
     >
       <Bookmark className={cn('w-4 h-4', isBookmarked && 'fill-current')} />
-      <span>{isBookmarked ? 'Đang theo dõi' : 'Theo dõi'}</span>
+      <span>{isBookmarked ? t("bookmark_following") : t("bookmark_follow")}</span>
     </button>
   );
 }

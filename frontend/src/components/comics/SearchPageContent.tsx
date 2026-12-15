@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
@@ -24,6 +24,7 @@ export const SearchPageContent: React.FC<{
 }) => {
   const router = useRouter();
   const {
+    language,
     t,
     keyword,
     category,
@@ -35,9 +36,50 @@ export const SearchPageContent: React.FC<{
     showFilter,
     setShowFilter,
     applyComicCoverFallback,
-    getVietnameseStatus,
   } = useSearchPresenter(initialCategory, initialData);
   const [inputValue, setInputValue] = useState(keyword);
+
+  const filterPanelRef = useRef<HTMLDivElement>(null);
+  const filterCloseRef = useRef<HTMLButtonElement>(null);
+
+  // Keep the big search input in sync when navigating with a new keyword
+  // (e.g. header search while already on /search), incl. clearing.
+  useEffect(() => {
+    setInputValue(keyword);
+  }, [keyword]);
+
+  useEffect(() => {
+    if (!showFilter) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    document.body.style.overflow = 'hidden';
+    filterCloseRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowFilter(false);
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const focusables = filterPanelRef.current?.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
+      );
+      if (!focusables || focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = 'unset';
+      window.removeEventListener('keydown', onKeyDown);
+      previouslyFocused?.focus();
+    };
+  }, [showFilter]);
 
   return (
     <div className="min-h-screen bg-zinc-100 dark:bg-zinc-950 transition-colors duration-500 pb-20">
@@ -52,6 +94,7 @@ export const SearchPageContent: React.FC<{
               className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-60"
             />
             <motion.div
+              ref={filterPanelRef}
               role="dialog"
               aria-modal="true"
               aria-label={t("filter_menu_title")}
@@ -71,9 +114,11 @@ export const SearchPageContent: React.FC<{
                   </span>
                 </div>
                 <button
+                  ref={filterCloseRef}
+                  type="button"
                   onClick={() => setShowFilter(false)}
-                  aria-label={t("close") || "Đóng"}
-                  className="p-2 bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-red-500 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none rounded-full transition-colors"
+                  aria-label={t("close")}
+                  className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-red-500 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none rounded-full transition-colors"
                 >
                   <X size={20} />
                 </button>
@@ -117,8 +162,8 @@ export const SearchPageContent: React.FC<{
                         params.delete("page");
                         router.push(`${ROUTES.SEARCH}?${params.toString()}`);
                       }}
-                      className="hover:text-red-500 transition-colors ml-0.5"
-                      aria-label={`Remove ${cat}`}
+                      className="hover:text-red-500 transition-colors ml-0.5 p-1.5 -m-1.5 rounded-full flex items-center justify-center"
+                      aria-label={t("search_remove_category").replace("{name}", cat)}
                     >
                       <X size={12} />
                     </button>
@@ -135,7 +180,7 @@ export const SearchPageContent: React.FC<{
               onClick={() => setShowFilter(true)}
               aria-haspopup="dialog"
               aria-expanded={showFilter}
-              className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 hover:border-orange-500 dark:hover:border-primary hover:text-orange-500 dark:hover:text-accent focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none transition-all shadow-sm"
+              className="flex items-center gap-2 px-3 sm:px-4 py-2 min-h-[44px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 hover:border-orange-500 dark:hover:border-primary hover:text-orange-500 dark:hover:text-accent focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none transition-all shadow-sm"
             >
               <SlidersHorizontal size={16} />
               {t("filter_button")}
@@ -167,7 +212,7 @@ export const SearchPageContent: React.FC<{
             <button
               type="submit"
               aria-label={t("search")}
-              className="absolute right-2 top-1/2 -translate-y-1/2 px-4 py-2 bg-orange-500 dark:bg-primary hover:bg-orange-600 dark:hover:bg-primary/90 text-white rounded-xl transition-colors flex items-center gap-2 font-bold text-sm"
+              className="absolute right-2 top-1/2 -translate-y-1/2 px-4 py-2 min-h-[44px] bg-orange-500 dark:bg-primary hover:bg-orange-600 dark:hover:bg-primary/90 text-white rounded-xl transition-colors flex items-center gap-2 font-bold text-sm"
             >
               <Search size={16} />
               <span className="hidden sm:inline">{t("search")}</span>
@@ -217,7 +262,7 @@ export const SearchPageContent: React.FC<{
                 <Link
                   key={comic.id}
                   href={ROUTES.COMIC_DETAIL(comic.id)}
-                  className="block outline-none cursor-pointer w-full max-w-[180px]"
+                  className="block cursor-pointer w-full max-w-[180px] rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <motion.div
                     initial={{ opacity: 0, y: 20 }}
@@ -244,7 +289,7 @@ export const SearchPageContent: React.FC<{
                         <span
                           className={`px-1.5 py-0.5 rounded-md text-[8px] sm:text-[9px] font-black uppercase shadow-xs backdrop-blur-md ${getStatusStyles(comic.status)}`}
                         >
-                          {getVietnameseStatus(comic.status)}
+                          {t(comic.status === "completed" ? "status_completed" : "status_ongoing")}
                         </span>
                       </div>
                       {comic.tags && (
@@ -274,7 +319,7 @@ export const SearchPageContent: React.FC<{
                         </div>
                         {comic.updated_at && (
                           <div className="text-[9px] font-semibold text-slate-400 dark:text-slate-500 shrink-0">
-                            {new Date(comic.updated_at).toLocaleDateString("vi-VN")}
+                            {new Date(comic.updated_at).toLocaleDateString(language.toLowerCase())}
                           </div>
                         )}
                       </div>

@@ -6,10 +6,12 @@ import { useReadingHistory } from "@/hooks/features/useReadingHistory";
 import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 import { ROUTES } from "@/lib/constants/routes";
+import { useLanguage } from "@/context/LanguageContext";
 import { formatChapterNumber } from "@/sdk";
 
 export const UserReadingHistoryPageContent: React.FC = () => {
   const { history, isLoading, clearHistory } = useReadingHistory();
+  const { language, t } = useLanguage();
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto py-6">
@@ -17,10 +19,10 @@ export const UserReadingHistoryPageContent: React.FC = () => {
         <div>
           <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
             <History className="text-primary" size={24} />
-            Lịch Sử Đọc Truyện ({history.length})
+            {t("history_title")} ({history.length})
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Danh sách các chương truyện bạn vừa đọc gần đây.
+            {t("history_subtitle")}
           </p>
         </div>
 
@@ -29,7 +31,7 @@ export const UserReadingHistoryPageContent: React.FC = () => {
             onClick={clearHistory}
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-rose-500 text-xs font-bold transition-all"
           >
-            <Trash2 size={14} /> Xóa lịch sử
+            <Trash2 size={14} /> {t("history_clear")}
           </button>
         )}
       </div>
@@ -43,15 +45,15 @@ export const UserReadingHistoryPageContent: React.FC = () => {
       ) : history.length === 0 ? (
         <div className="text-center py-20 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-8 shadow-sm">
           <History className="mx-auto text-slate-400 mb-3" size={36} />
-          <h3 className="text-lg font-bold text-slate-900 dark:text-white">Lịch sử đọc trống</h3>
+          <h3 className="text-lg font-bold text-slate-900 dark:text-white">{t("history_empty_title")}</h3>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
-            Các chương truyện bạn xem qua sẽ được lưu lại tự động tại đây để tiện theo dõi.
+            {t("history_empty_text")}
           </p>
           <Link
             href={ROUTES.COMICS}
             className="inline-block mt-5 px-6 py-2.5 bg-primary text-white font-bold text-sm rounded-xl shadow-md hover:bg-primary/90 transition-all"
           >
-            Đọc ngay
+            {t("history_read_now")}
           </Link>
         </div>
       ) : (
@@ -65,11 +67,11 @@ export const UserReadingHistoryPageContent: React.FC = () => {
                 <div className="min-w-0">
                   <Link href={ROUTES.COMIC_DETAIL(item.comicId)}>
                     <h3 className="font-bold text-base text-slate-900 dark:text-white truncate hover:text-primary transition-colors">
-                      Truyện {item.comicId.slice(0, 8)}
+                      {t("history_comic_label").replace("{id}", item.comicId.slice(0, 8))}
                     </h3>
                   </Link>
                   <p className="text-xs font-semibold text-primary mt-1">
-                    {formatChapterNumber(item.chapterNumber, { locale: 'vi' })}
+                    {formatChapterNumber(item.chapterNumber, { locale: language })}
                   </p>
                 </div>
               </div>
@@ -78,7 +80,7 @@ export const UserReadingHistoryPageContent: React.FC = () => {
                 href={ROUTES.CHAPTER_READER(item.comicId, item.chapterId)}
                 className="px-4 py-2 bg-primary/10 text-primary hover:bg-primary hover:text-white rounded-xl text-xs font-bold transition-all flex-shrink-0"
               >
-                Đọc tiếp
+                {t("history_continue")}
               </Link>
             </div>
           ))}

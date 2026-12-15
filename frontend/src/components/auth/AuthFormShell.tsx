@@ -5,19 +5,23 @@ import type { LucideIcon } from "lucide-react";
 import { Loader2 } from "lucide-react";
 
 const inputClass =
-  "w-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white border-2 border-slate-100 dark:border-slate-800 rounded-2xl py-4 pl-12 pr-4 text-sm font-bold focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500";
+  "w-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white border-2 border-slate-100 dark:border-slate-800 rounded-2xl py-4 pl-12 pr-4 text-base sm:text-sm font-bold focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500";
 
 export function AuthField({
   label,
   icon: Icon,
   id,
+  error,
+  "aria-describedby": ariaDescribedBy,
   ...props
 }: {
   label: string;
   icon?: LucideIcon;
   id?: string;
+  error?: string;
 } & React.InputHTMLAttributes<HTMLInputElement>) {
   const fieldId = id ?? label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const errorId = `${fieldId}-error`;
   return (
     <div>
       <label htmlFor={fieldId} className="text-[10px] font-bold uppercase tracking-wide text-slate-400 ml-1">
@@ -27,8 +31,23 @@ export function AuthField({
         {Icon && (
           <Icon size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
         )}
-        <input id={fieldId} className={inputClass} {...props} />
+        <input
+          id={fieldId}
+          className={inputClass}
+          {...props}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={
+            error
+              ? [ariaDescribedBy, errorId].filter(Boolean).join(" ")
+              : ariaDescribedBy
+          }
+        />
       </div>
+      {error && (
+        <p id={errorId} className="mt-1.5 text-xs font-semibold text-red-500">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
@@ -53,8 +72,8 @@ export function AuthFormShell({
   children: ReactNode;
 }) {
   return (
-    <main className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4 sm:p-6">
-      <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-[2rem] shadow-2xl overflow-y-auto max-h-[90vh] border border-white/20 p-5 sm:p-8">
+    <div className="flex-1 bg-slate-50 dark:bg-slate-950 flex justify-center p-4 sm:p-6">
+      <div className="w-full max-w-md my-auto bg-white dark:bg-slate-900 rounded-[2rem] shadow-2xl border border-white/20 p-5 sm:p-8">
         <div className="mb-8">
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
             {title}
@@ -88,7 +107,7 @@ export function AuthFormShell({
           </div>
         )}
       </div>
-    </main>
+    </div>
   );
 }
 

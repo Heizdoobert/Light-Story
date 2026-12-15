@@ -15,6 +15,7 @@ import { AdRenderer } from "@/components/reader/AdRenderer";
 import { useHomePagePresenter } from "@/hooks/presenters/useHomePagePresenter";
 import { ROUTES } from "@/lib/constants/routes";
 import Image from 'next/image';
+import { useLanguage } from "@/context/LanguageContext";
 
 type HomePageProps = {
   initialComics?: Comic[];
@@ -73,6 +74,7 @@ export const HomePage: React.FC<HomePageProps> = ({
     getComicCover,
     applyComicCoverFallback,
   } = useHomePagePresenter(initialComics, initialTrending, initialLatestChapters, hydrated);
+  const { language } = useLanguage();
 
   const spotlight = trendingComics[0];
   const restOfTrending = trendingComics.slice(1);
@@ -80,6 +82,15 @@ export const HomePage: React.FC<HomePageProps> = ({
   const chapterLabel = (comic: Comic) =>
     latestChapters[comic.id]?.title ||
     `${t("chapter")} ${latestChapters[comic.id]?.chapter_number ?? 1}`;
+
+  const emptyState = (
+    <div className="px-5 py-8 text-center text-slate-500 dark:text-slate-400 font-medium text-sm">
+      {t("no_comics_yet")}
+    </div>
+  );
+
+  const topReads = (comics.length > 0 ? (trendingComics.length > 0 ? trendingComics : comics) : []).slice(0, 10);
+  const topReadsEmpty = topReads.length === 0 && !loading && trendingLoaded;
 
   return (
     <div className="max-w-7xl mx-auto p-3 sm:p-5 lg:p-8 space-y-6">
@@ -164,7 +175,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               <Link
                 key={`trending-${comic.id}`}
                 href={ROUTES.COMIC_DETAIL(comic.id)}
-                className="group relative w-32 sm:w-40 flex-shrink-0 outline-none block"
+                className="group relative w-32 sm:w-40 flex-shrink-0 block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
               >
                 <div className="relative overflow-hidden rounded-xl aspect-[3/4] bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-white/10 group-hover:border-orange-500 dark:group-hover:border-accent transition-colors">
                   <Image
@@ -198,11 +209,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             ))}
           </div>
         ) : (
-          <div className="px-5 pb-4 flex items-center">
-            <div className="aspect-[3/4] w-32 flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-medium text-sm text-center px-2">
-              {t("no_comics_yet")}
-            </div>
-          </div>
+          emptyState
         )}
       </section>
 
@@ -215,7 +222,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               <Link
                 key={`history-${comic.id}`}
                 href={ROUTES.CHAPTER_READER(comic.id, comic.chapterId ?? "")}
-                className="group relative w-32 sm:w-40 flex-shrink-0 outline-none block"
+                className="group relative w-32 sm:w-40 flex-shrink-0 block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
               >
                 <div className="relative overflow-hidden rounded-xl aspect-[3/4] bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-white/10 group-hover:border-orange-500 dark:group-hover:border-accent transition-colors">
                   <Image
@@ -247,7 +254,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       {/* 2-COLUMN: NEW UPDATES + TOP READS */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        <main className="lg:col-span-3 space-y-4">
+        <div className="lg:col-span-3 space-y-4">
           <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-2xl overflow-hidden shadow-sm">
             <SectionHeader
               icon={Clock}
@@ -260,9 +267,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <div className="w-8 h-8 border-4 border-orange-500/30 dark:border-accent/30 border-t-orange-500 dark:border-t-accent rounded-full animate-spin"></div>
               </div>
             ) : comics.length === 0 ? (
-              <div className="text-center py-16 px-4 text-slate-500 dark:text-slate-400 font-medium text-sm">
-                {t("no_comics_yet")}
-              </div>
+              emptyState
             ) : (
               <div className="px-3 sm:px-5 pb-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {comics.map((comic) => (
@@ -304,7 +309,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                         </span>
                         {comic.updated_at && (
                           <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">
-                            {new Date(comic.updated_at).toLocaleDateString("vi-VN")}
+                            {new Date(comic.updated_at).toLocaleDateString(language.toLowerCase())}
                           </span>
                         )}
                       </div>
@@ -314,13 +319,13 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
             )}
           </section>
-        </main>
+        </div>
 
         <aside className="lg:col-span-1">
           <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-2xl overflow-hidden shadow-sm lg:sticky lg:top-24">
             <SectionHeader icon={Flame} title={t("top_read_comics")} />
-            <div className="divide-y divide-slate-100 dark:divide-white/10 min-h-0 lg:min-h-[320px]">
-              {(comics.length > 0 ? (trendingComics.length > 0 ? trendingComics : comics) : []).slice(0, 10).map((comic, idx) => (
+            <div className={`divide-y divide-slate-100 dark:divide-white/10 min-h-0 ${topReadsEmpty ? "" : "lg:min-h-[320px]"}`}>
+              {topReads.map((comic, idx) => (
                 <Link
                   key={`top-${comic.id}`}
                   href={ROUTES.COMIC_DETAIL(comic.id)}
@@ -366,6 +371,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </div>
                 </Link>
               ))}
+              {topReadsEmpty && emptyState}
             </div>
           </section>
         </aside>

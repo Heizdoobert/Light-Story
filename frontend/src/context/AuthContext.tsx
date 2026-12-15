@@ -10,6 +10,7 @@ import { getErrorMessage } from "@/lib/utils/error-utils";
 import { type AdminProfileDto } from '@/types/dto';
 import { updateUserProfile } from "@/lib/actions/user.actions";
 import { ROUTES } from "@/lib/constants/routes";
+import { useLanguage } from "@/context/LanguageContext";
 
 export type UserRole = "superadmin" | "admin" | "employee" | "internal" | "user";
 
@@ -97,6 +98,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
+  const { t } = useLanguage();
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<AuthProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -266,9 +268,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       toast.error(getErrorMessage(error));
       throw error;
     } else {
-      toast.info(
-        "Check your email for the sign-in link (Magic Link)!",
-      );
+      toast.info(t("auth_check_email_magic_link"));
     }
   };
 
@@ -310,7 +310,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       throw error;
     }
 
-    toast.success("Password updated successfully");
+    toast.success(t("auth_password_updated"));
   };
 
   const signOut = async () => {

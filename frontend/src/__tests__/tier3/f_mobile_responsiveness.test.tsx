@@ -25,6 +25,13 @@ vi.mock('@/context/LanguageContext', () => ({
         sort_newest: 'Mới nhất',
         sort_most_viewed: 'Xem nhiều nhất',
         sort_oldest: 'Cũ nhất',
+        pagination_label: 'Phân trang',
+        pagination_first: 'Đến trang đầu tiên',
+        pagination_prev: 'Trang trước',
+        pagination_next: 'Trang sau',
+        pagination_last: 'Đến trang cuối cùng',
+        pagination_page: 'Trang {page}',
+        pagination_status: 'Trang {page} trên {total}',
       };
       return dict[key] || key;
     },
@@ -54,20 +61,25 @@ describe('Mobile Responsiveness & Accessibility Verification', () => {
       expect(inactiveBtn).not.toHaveAttribute('aria-current');
     });
 
+    it('announces current page via polite live region', () => {
+      render(<Pagination currentPage={3} totalPages={5} />);
+      expect(screen.getByText('Trang 3 trên 5')).toBeInTheDocument();
+    });
+
     it('includes accessible labels and disabled states for boundary navigation', () => {
       render(<Pagination currentPage={1} totalPages={5} />);
-      const firstBtn = screen.getByRole('button', { name: 'Go to first page' });
-      const prevBtn = screen.getByRole('button', { name: 'Previous page' });
+      const firstBtn = screen.getByRole('button', { name: 'Đến trang đầu tiên' });
+      const prevBtn = screen.getByRole('button', { name: 'Trang trước' });
       expect(firstBtn).toBeDisabled();
       expect(prevBtn).toBeDisabled();
 
-      const nextBtn = screen.getByRole('button', { name: 'Next page' });
+      const nextBtn = screen.getByRole('button', { name: 'Trang sau' });
       expect(nextBtn).not.toBeDisabled();
     });
 
     it('navigates to next page on click', () => {
       render(<Pagination currentPage={2} totalPages={5} />);
-      const nextBtn = screen.getByRole('button', { name: 'Next page' });
+      const nextBtn = screen.getByRole('button', { name: 'Trang sau' });
       fireEvent.click(nextBtn);
       expect(routerState.push).toHaveBeenCalledWith('/search?page=3');
     });
@@ -79,6 +91,7 @@ describe('Mobile Responsiveness & Accessibility Verification', () => {
       const trigger = screen.getByRole('button', { name: 'Sắp xếp theo' });
       expect(trigger).toHaveAttribute('aria-haspopup', 'listbox');
       expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      expect(trigger.className).toContain('min-h-[44px]');
     });
 
     it('opens listbox and reveals options on click', async () => {
@@ -106,6 +119,18 @@ describe('Mobile Responsiveness & Accessibility Verification', () => {
       await waitFor(() => {
         expect(screen.queryByRole('listbox')).toBeNull();
       });
+    });
+
+    it('moves focus with arrow keys and selects with Enter', async () => {
+      render(<SortDropdown />);
+      const trigger = screen.getByRole('button', { name: 'Sắp xếp theo' });
+      fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+      const options = await screen.findAllByRole('option');
+      await waitFor(() => expect(options[0]).toHaveFocus());
+      fireEvent.keyDown(options[0], { key: 'ArrowDown' });
+      expect(options[1]).toHaveFocus();
+      fireEvent.keyDown(options[1], { key: 'Enter' });
+      expect(routerState.push).toHaveBeenCalledWith('/search?sort=most_viewed');
     });
 
     it('triggers sort change and updates query parameters', async () => {

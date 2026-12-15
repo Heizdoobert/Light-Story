@@ -17,22 +17,41 @@ const LanguageContext = createContext<LanguageContextType>({
   t: (key, fallback) => fallback ?? key,
 });
 
-export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({
-  children,
-}) => {
-  const [language, setLanguageState] = useState<Language>("VI");
-
-  useEffect(() => {
-    const saved = localStorage.getItem("lightstory_language") as Language | null;
-    if (saved === "EN" || saved === "VI") {
-      setLanguageState(saved);
-    }
-  }, []);
+export const LanguageProvider: React.FC<{
+  children: React.ReactNode;
+  initialLanguage?: Language;
+}> = ({ children, initialLanguage }) => {
+  const [language, setLanguageState] = useState<Language>(
+    () => initialLanguage ?? "VI",
+  );
 
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);
     localStorage.setItem("lightstory_language", lang);
+    document.cookie = `lightstory-language=${lang}; path=/; max-age=31536000; SameSite=Lax`;
+    document.documentElement.lang = lang.toLowerCase();
+    document.documentElement.dataset.lang = lang;
   };
+
+  useEffect(() => {
+    const ds = document.documentElement.dataset.lang;
+    let preferred: Language;
+    if (ds === "EN" || ds === "VI") {
+      preferred = ds;
+    } else {
+      const saved = localStorage.getItem("lightstory_language");
+      if (saved === "EN" || saved === "VI") {
+        preferred = saved;
+      } else {
+        preferred = navigator.language?.toLowerCase().startsWith("en")
+          ? "EN"
+          : "VI";
+      }
+    }
+    if (preferred !== language) {
+      setLanguage(preferred);
+    }
+  }, []);
 
   const t = (key: string, fallback?: string): string => {
     return TRANSLATIONS[language]?.[key] ?? TRANSLATIONS["EN"]?.[key] ?? fallback ?? key;

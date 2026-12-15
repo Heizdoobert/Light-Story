@@ -14,6 +14,7 @@ import { ROUTES } from "@/lib/constants/routes";
 import { useAdminComics } from "@/hooks/features/use-admin-comics";
 import { useAdminFormOptions } from "@/hooks/features/use-admin-form-options";
 import { Modal } from "@/components/ui/modal";
+import { useLanguage } from "@/context/LanguageContext";
 
 export default function AdminComicsPage() {
   const {
@@ -53,6 +54,8 @@ export default function AdminComicsPage() {
     handleDeleteComic,
   } = useAdminComics();
   const { categories, tags, authors, translators, loading: optionsLoading } = useAdminFormOptions();
+  const { t, language } = useLanguage();
+  const locale = language === "EN" ? "en-US" : "vi-VN";
   const optionsEmpty = authors.length === 0 && translators.length === 0;
   const canSaveComic = !submitting && !optionsLoading && !optionsEmpty && categories.length > 0;
 
@@ -63,14 +66,14 @@ export default function AdminComicsPage() {
         <div>
           <h1 className="text-3xl font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
             <BookOpen className="text-orange-500" size={28} />
-            Quản Lý Danh Sách Truyện
+            {t("admin_comics_title")}
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Quản lý, thêm mới, cập nhật ảnh bìa R2 và xóa các bộ truyện trên hệ thống
+            {t("admin_comics_subtitle")}
           </p>
         </div>
         <Button onClick={handleOpenCreateModal} className="gap-2 bg-orange-500 hover:bg-orange-600 font-bold shrink-0">
-          <Plus size={18} /> Thêm Truyện Mới
+          <Plus size={18} /> {t("admin_comics_add_new")}
         </Button>
       </div>
 
@@ -80,26 +83,26 @@ export default function AdminComicsPage() {
           <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
-            placeholder="Tìm kiếm tên truyện, tác giả..."
-            aria-label="Tìm kiếm truyện"
+            placeholder={t("admin_comics_search_placeholder")}
+            aria-label={t("admin_comics_search_label")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-orange-500"
           />
         </div>
 
-        <label className="sr-only" htmlFor="comic-status-filter">Lọc theo trạng thái</label>
+        <label className="sr-only" htmlFor="comic-status-filter">{t("admin_comics_filter_status_label")}</label>
         <select
           id="comic-status-filter"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-orange-500 cursor-pointer shrink-0"
         >
-          <option value="all">Tất cả trạng thái</option>
-          <option value="published">Đã xuất bản (Published)</option>
-          <option value="ongoing">Đang tiến hành (Ongoing)</option>
-          <option value="completed">Đã hoàn thành (Completed)</option>
-          <option value="draft">Bản nháp (Draft)</option>
+          <option value="all">{t("admin_comics_status_all")}</option>
+          <option value="published">{t("admin_comics_status_published")}</option>
+          <option value="ongoing">{t("admin_comics_status_ongoing")}</option>
+          <option value="completed">{t("admin_comics_status_completed")}</option>
+          <option value="draft">{t("admin_comics_status_draft")}</option>
         </select>
 
         {categoryFilter.size > 0 && (
@@ -107,7 +110,7 @@ export default function AdminComicsPage() {
             onClick={() => setCategoryFilter(new Set())}
             className="text-[10px] font-bold text-red-400 hover:text-red-500 shrink-0 transition-colors"
           >
-            Xóa bộ lọc
+            {t("admin_comics_clear_filter")}
           </button>
         )}
       </div>
@@ -141,14 +144,14 @@ export default function AdminComicsPage() {
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400 uppercase tracking-wider font-semibold border-b border-slate-200 dark:border-slate-800">
               <tr>
-                <th className="p-4">Ảnh Bìa R2</th>
-                <th className="p-4">Tên Truyện</th>
-                <th className="p-4">Tác Giả</th>
-                <th className="p-4">Thể Loại</th>
-                <th className="p-4">Tag</th>
-                <th className="p-4">Lượt Xem</th>
-                <th className="p-4">Trạng Thái</th>
-                <th className="p-4 text-right">Thao Tác</th>
+                <th className="p-4">{t("admin_comics_col_cover")}</th>
+                <th className="p-4">{t("admin_comics_col_title")}</th>
+                <th className="p-4">{t("admin_comics_col_author")}</th>
+                <th className="p-4">{t("admin_comics_col_category")}</th>
+                <th className="p-4">{t("admin_comics_col_tag")}</th>
+                <th className="p-4">{t("admin_comics_col_views")}</th>
+                <th className="p-4">{t("admin_comics_col_status")}</th>
+                <th className="p-4 text-right">{t("admin_comics_col_actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60">
@@ -169,10 +172,10 @@ export default function AdminComicsPage() {
 />
                     </td>
                     <td className="p-4 font-bold text-slate-900 dark:text-white max-w-xs truncate">{comic.title}</td>
-                    <td className="p-4 text-slate-600 dark:text-slate-300">{comic.author || "Chưa cập nhật"}</td>
+                    <td className="p-4 text-slate-600 dark:text-slate-300">{comic.author || t("admin_comics_not_updated")}</td>
                     <td className="p-4">
                       <span className="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">
-                        {comic.category || "Chưa cập nhật"}
+                        {comic.category || t("admin_comics_not_updated")}
                       </span>
                     </td>
                     <td className="p-4">
@@ -189,7 +192,7 @@ export default function AdminComicsPage() {
                       )}
                     </td>
                     <td className="p-4 font-semibold text-orange-400">
-                      {comic.views?.toLocaleString() || 0}
+                      {comic.views?.toLocaleString(locale) || 0}
                     </td>
                     <td className="p-4">
                       <Badge
@@ -207,15 +210,15 @@ export default function AdminComicsPage() {
                     <td className="p-4 text-right">
                       <div className="flex items-center justify-end gap-2">
                         <Link href={`${ROUTES.ADMIN.CHAPTERS}?comicId=${comic.id}`}>
-                          <Button size="sm" variant="outline" className="gap-1 text-xs" title="Quản lý chương">
-                            <Layers size={14} /> Chương
+                          <Button size="sm" variant="outline" className="gap-1 text-xs" title={t("admin_comics_manage_chapters_title")}>
+                            <Layers size={14} /> {t("admin_comics_chapters")}
                           </Button>
                         </Link>
                         <Button
                           size="sm"
                           variant="outline"
                           onClick={() => handleOpenEditModal(comic)}
-                          title="Sửa truyện"
+                          title={t("admin_comics_edit_title_attr")}
                         >
                           <Edit size={14} />
                         </Button>
@@ -223,7 +226,7 @@ export default function AdminComicsPage() {
                           size="sm"
                           variant="danger"
                           onClick={() => handleDeleteComic(comic.id, comic.title)}
-                          title="Xóa truyện"
+                          title={t("admin_comics_delete_title_attr")}
                         >
                           <Trash2 size={14} />
                         </Button>
@@ -234,7 +237,7 @@ export default function AdminComicsPage() {
               ) : (
                 <tr>
                   <td colSpan={8} className="p-8 text-center text-slate-500 dark:text-slate-400">
-                    {loading ? "Đang tải danh sách truyện..." : "Không tìm thấy bộ truyện nào."}
+                    {loading ? t("admin_comics_loading") : t("admin_comics_empty")}
                   </td>
                 </tr>
               )}
@@ -249,25 +252,25 @@ export default function AdminComicsPage() {
         onClose={() => setIsModalOpen(false)}
         variant="dark"
         className="max-w-xl"
-        title={editingComic ? "Chỉnh Sửa Bộ Truyện" : "Thêm Bộ Truyện Mới"}
+        title={editingComic ? t("admin_comics_modal_edit_title") : t("admin_comics_modal_create_title")}
       >
         <form onSubmit={handleSaveComic} className="space-y-4">
               <div>
-                <label htmlFor="comic-title" className="block text-xs font-semibold text-slate-300 mb-1">Tên Truyện *</label>
+                <label htmlFor="comic-title" className="block text-xs font-semibold text-slate-300 mb-1">{t("admin_comics_field_title")}</label>
                 <input
                   id="comic-title"
                   type="text"
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Nhập tên truyện..."
+                  placeholder={t("admin_comics_title_placeholder")}
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-orange-500"
                 />
               </div>
 
               <div>
                 <label htmlFor="comic-author" className="block text-xs font-semibold text-slate-300 mb-1">
-                  Tác Giả / Dịch Giả * <span className="text-slate-500 font-normal">(bắt buộc chọn 1)</span>
+                  {t("admin_comics_field_author_translator")} <span className="text-slate-500 font-normal">{t("admin_comics_required_one")}</span>
                 </label>
                 <div className="grid grid-cols-2 gap-4">
                   <select
@@ -280,7 +283,7 @@ export default function AdminComicsPage() {
                     }}
                     className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-orange-500"
                   >
-                    <option value="">Tác giả...</option>
+                    <option value="">{t("admin_comics_author_placeholder")}</option>
                     {authors.map((a) => (
                       <option key={a.id} value={a.id}>{a.name}</option>
                     ))}
@@ -295,7 +298,7 @@ export default function AdminComicsPage() {
                     }}
                     className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-orange-500"
                   >
-                    <option value="">Dịch giả (đội dịch)...</option>
+                    <option value="">{t("admin_comics_translator_placeholder")}</option>
                     {translators.map((tr) => (
                       <option key={tr.id} value={tr.id}>{tr.name}</option>
                     ))}
@@ -303,13 +306,13 @@ export default function AdminComicsPage() {
                 </div>
                 {optionsEmpty && (
                   <p className="text-[11px] text-orange-400 mt-1">
-                    Chưa có tác giả hoặc dịch giả. Vui lòng thêm tác giả / dịch giả trước khi tạo truyện.
+                    {t("admin_comics_no_author_translator")}
                   </p>
                 )}
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-2">Thể Loại *</label>
+                <label className="block text-xs font-semibold text-slate-300 mb-2">{t("admin_comics_field_category")}</label>
                 <div className="flex flex-wrap gap-2">
                   {categories.map((cat) => (
                     <label
@@ -340,13 +343,13 @@ export default function AdminComicsPage() {
                 </div>
                 {categories.length === 0 && (
                   <p className="text-[11px] text-orange-400 mt-1">
-                    Chưa có thể loại. Vui lòng thêm thể loại trước khi tạo truyện.
+                    {t("admin_comics_no_category")}
                   </p>
                 )}
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-2">Tag</label>
+                <label className="block text-xs font-semibold text-slate-300 mb-2">{t("admin_comics_field_tag")}</label>
                 <div className="flex flex-wrap gap-2">
                   {tags.map((tag) => (
                     <label
@@ -377,41 +380,41 @@ export default function AdminComicsPage() {
                 </div>
                 {tags.length === 0 && (
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                    Chưa có tag. Bạn có thể thêm tag trong mục quản lý Tag.
+                    {t("admin_comics_no_tag")}
                   </p>
                 )}
               </div>
 
               <div>
-                <label htmlFor="comic-description" className="block text-xs font-semibold text-slate-300 mb-1">Mô tả nội dung</label>
+                <label htmlFor="comic-description" className="block text-xs font-semibold text-slate-300 mb-1">{t("admin_comics_field_description")}</label>
                 <textarea
                   id="comic-description"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Nhập mô tả nội dung truyện..."
+                  placeholder={t("admin_comics_description_placeholder")}
                   rows={4}
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-orange-500 resize-y"
                 />
               </div>
 
               <div>
-                <label htmlFor="comic-status" className="block text-xs font-semibold text-slate-300 mb-1">Trạng Thái</label>
+                <label htmlFor="comic-status" className="block text-xs font-semibold text-slate-300 mb-1">{t("admin_comics_col_status")}</label>
                 <select
                   id="comic-status"
                   value={status}
                   onChange={(e) => setStatus(e.target.value)}
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-orange-500"
                 >
-                  <option value="published">Đã xuất bản (Published)</option>
-                  <option value="ongoing">Đang tiến hành (Ongoing)</option>
-                  <option value="completed">Đã hoàn thành (Completed)</option>
-                  <option value="draft">Bản nháp (Draft)</option>
+                  <option value="published">{t("admin_comics_status_published")}</option>
+                  <option value="ongoing">{t("admin_comics_status_ongoing")}</option>
+                  <option value="completed">{t("admin_comics_status_completed")}</option>
+                  <option value="draft">{t("admin_comics_status_draft")}</option>
                 </select>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  Upload Ảnh Bìa (Cloudflare R2 Bucket)
+                  {t("admin_comics_upload_cover")}
                 </label>
                 <ImageUploader
                   folder="covers"
@@ -420,20 +423,20 @@ export default function AdminComicsPage() {
                   }}
                 />
                 {coverUrl && (
-                  <p className="text-[11px] text-orange-400 mt-1 truncate">Đường dẫn R2: {coverUrl}</p>
+                  <p className="text-[11px] text-orange-400 mt-1 truncate">{t("admin_comics_r2_path").replace("{path}", coverUrl)}</p>
                 )}
               </div>
 
               <div className="flex justify-end gap-3 pt-2">
                 <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
-                  Hủy
+                  {t("admin_comics_cancel")}
                 </Button>
                 <Button
                   type="submit"
                   disabled={!canSaveComic}
                   className="bg-orange-500 hover:bg-orange-600"
                 >
-                  {submitting ? "Đang lưu..." : "Lưu Thay Đổi"}
+                  {submitting ? t("admin_comics_saving") : t("admin_comics_save_changes")}
                 </Button>
               </div>
             </form>

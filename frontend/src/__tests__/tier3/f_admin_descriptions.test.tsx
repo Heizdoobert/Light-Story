@@ -30,6 +30,17 @@ vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 
+vi.mock('@/context/LanguageContext', async () => {
+  const { TRANSLATIONS } = await import('@/lib/i18n/translations');
+  return {
+    useLanguage: () => ({
+      t: (key: string) => TRANSLATIONS.VI[key] ?? key,
+      language: 'VI',
+      setLanguage: () => {},
+    }),
+  };
+});
+
 describe('Admin Descriptions Page', () => {
   it('renders comic list', () => {
     render(<AdminDescriptionsPage />);

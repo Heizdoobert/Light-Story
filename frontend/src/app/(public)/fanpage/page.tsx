@@ -1,5 +1,5 @@
-import { UnderConstruction } from "@/components/shared/ui/UnderConstruction";
+import { CommunityPage } from "@/components/shared/ui/CommunityPage";
 
 export default function FanpagePage() {
-  return <UnderConstruction titleKey="nav_fanpage" />;
+  return <CommunityPage variant="fanpage" />;
 }

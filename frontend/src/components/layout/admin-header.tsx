@@ -27,85 +27,77 @@ import { getFallbackAvatar, proxyAvatarUrl } from "@/lib/security/security-utils
 
 type AdminHeaderProps = {
   onToggleMobileSidebar?: () => void;
+  mobileSidebarOpen?: boolean;
 };
 
 // Core workflow tabs for swift switching in the top navigation strip
 const ADMIN_QUICK_TABS = [
   {
     id: "dashboard",
-    labelVi: "Tổng quan",
-    labelEn: "Dashboard",
+    labelKey: "admin_tab_dashboard",
     href: ROUTES.ADMIN.DASHBOARD,
     icon: LayoutDashboard,
     roles: ["superadmin", "admin", "employee"],
   },
   {
     id: "comics",
-    labelVi: "Truyện",
-    labelEn: "Comics",
+    labelKey: "admin_tab_comics",
     href: ROUTES.ADMIN.COMICS,
     icon: BookOpen,
     roles: ["superadmin", "admin", "employee"],
   },
   {
     id: "chapters",
-    labelVi: "Chương",
-    labelEn: "Chapters",
+    labelKey: "admin_tab_chapters",
     href: ROUTES.ADMIN.CHAPTERS,
     icon: Layers,
     roles: ["superadmin", "admin", "employee"],
   },
   {
     id: "categories",
-    labelVi: "Thể loại",
-    labelEn: "Categories",
+    labelKey: "admin_tab_categories",
     href: ROUTES.ADMIN.CATEGORIES,
     icon: Tags,
     roles: ["superadmin", "admin", "employee"],
   },
   {
     id: "tags",
-    labelVi: "Thẻ Tag",
-    labelEn: "Tags",
+    labelKey: "admin_tab_tags",
     href: ROUTES.ADMIN.TAGS,
     icon: Tags,
     roles: ["superadmin", "admin", "employee"],
   },
   {
     id: "analytics",
-    labelVi: "Thống kê & R2",
-    labelEn: "Analytics & R2",
+    labelKey: "admin_tab_analytics",
     href: ROUTES.ADMIN.ANALYTICS,
     icon: BarChart3,
     roles: ["superadmin"],
   },
   {
     id: "users",
-    labelVi: "Người dùng",
-    labelEn: "Users",
+    labelKey: "admin_tab_users",
     href: ROUTES.ADMIN.USERS,
     icon: Users,
     roles: ["superadmin"],
   },
   {
     id: "settings",
-    labelVi: "Cài đặt",
-    labelEn: "Settings",
+    labelKey: "admin_tab_settings",
     href: ROUTES.ADMIN.SETTINGS,
     icon: Settings,
     roles: ["superadmin"],
   },
   {
     id: "audit",
-    labelVi: "Audit Log",
-    labelEn: "Audit Log",
+    labelKey: "admin_tab_audit",
     href: ROUTES.ADMIN.AUDIT,
     icon: ShieldAlert,
     roles: ["superadmin"],
   },
 ];
 
-export function AdminHeader({ onToggleMobileSidebar }: AdminHeaderProps) {
+export function AdminHeader({ onToggleMobileSidebar, mobileSidebarOpen }: AdminHeaderProps) {
   const pathname = usePathname() || "";
   const { user, profile, role } = useAuth();
   const { language, setLanguage, t } = useLanguage();
@@ -141,14 +133,16 @@ export function AdminHeader({ onToggleMobileSidebar }: AdminHeaderProps) {
             <button
               onClick={onToggleMobileSidebar}
               className="lg:hidden p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-orange-500 hover:text-white transition-all cursor-pointer"
-              aria-label="Mở menu quản trị"
+              aria-label={t("admin_open_menu")}
+              aria-expanded={!!mobileSidebarOpen}
+              aria-controls="admin-mobile-nav"
             >
               <Menu size={18} />
             </button>
           )}
 
           {/* Breadcrumb Navigation */}
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs">
+          <nav aria-label={t("admin_breadcrumb_label")} className="flex items-center gap-1.5 text-xs">
             <Link
               href={ROUTES.ADMIN.DASHBOARD}
               className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors font-medium"
@@ -157,13 +151,7 @@ export function AdminHeader({ onToggleMobileSidebar }: AdminHeaderProps) {
             </Link>
             <ChevronRight size={13} className="text-slate-400 shrink-0" />
             <span className="font-bold text-slate-900 dark:text-white truncate">
-              {currentTab
-                ? language === "VI"
-                  ? currentTab.labelVi
-                  : currentTab.labelEn
-                : language === "VI"
-                ? "Bảng điều khiển"
-                : "Console"}
+              {currentTab ? t(currentTab.labelKey) : t("admin_breadcrumb_dashboard")}
             </span>
           </nav>
         </div>
@@ -179,13 +167,13 @@ export function AdminHeader({ onToggleMobileSidebar }: AdminHeaderProps) {
             title={t("admin_back_to_home")}
           >
             <ExternalLink size={14} />
-            <span>{language === "VI" ? "Xem trang đọc" : "Public Site"}</span>
+            <span>{t("admin_view_public_site")}</span>
           </Link>
 
           {/* Theme Switcher */}
           <button
             onClick={toggleTheme}
-            aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
+            aria-label={theme === "light" ? t("admin_theme_to_dark") : t("admin_theme_to_light")}
             className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-orange-500 hover:text-white transition-all cursor-pointer"
           >
             {theme === "light" ? <Moon size={15} /> : <Sun size={15} className="text-amber-400" />}
@@ -194,7 +182,7 @@ export function AdminHeader({ onToggleMobileSidebar }: AdminHeaderProps) {
           {/* Language Switcher */}
           <button
             onClick={toggleLanguage}
-            aria-label="Toggle language"
+            aria-label={t("admin_toggle_language")}
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-orange-500 hover:text-white transition-all text-xs font-bold cursor-pointer"
           >
             <Globe size={13} className="text-orange-500" />
@@ -209,7 +197,7 @@ export function AdminHeader({ onToggleMobileSidebar }: AdminHeaderProps) {
             >
               <Image
                 src={proxyAvatarUrl(profile?.avatar_url) || getFallbackAvatar(profile?.full_name || "Admin")}
-                alt="Admin Avatar"
+                alt={t("admin_avatar_alt")}
                 width={32}
                 height={32}
                 className="w-8 h-8 rounded-full border-2 border-orange-500 object-cover shrink-0"
@@ -232,7 +220,7 @@ export function AdminHeader({ onToggleMobileSidebar }: AdminHeaderProps) {
       </div>
 
       {/* Bottom Bar: Horizontal Quick Tabs Strip */}
-      <nav aria-label="QuickTabs" className="px-4 sm:px-6 py-2 bg-slate-50/70 dark:bg-slate-900/60 overflow-x-auto custom-scrollbar">
+      <nav aria-label={t("admin_quick_tabs_label")} className="px-4 sm:px-6 py-2 bg-slate-50/70 dark:bg-slate-900/60 overflow-x-auto custom-scrollbar">
         <div className="flex items-center gap-1.5 min-w-max">
           {allowedTabs.map((tab) => {
             const Icon = tab.icon;
@@ -249,7 +237,7 @@ export function AdminHeader({ onToggleMobileSidebar }: AdminHeaderProps) {
                 }`}
               >
                 <Icon size={14} className={active ? "text-white" : "text-slate-400"} />
-                <span>{language === "VI" ? tab.labelVi : tab.labelEn}</span>
+                <span>{t(tab.labelKey)}</span>
               </Link>
             );
           })}

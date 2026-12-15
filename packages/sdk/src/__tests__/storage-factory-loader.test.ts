@@ -20,7 +20,7 @@ function fakeStorage(): Storage {
 }
 
 function setWindow(value: Record<string, unknown> | undefined): void {
-  vi.stubGlobal('window', value === undefined ? undefined : (value as Window & typeof globalThis));
+  vi.stubGlobal('window', value === undefined ? undefined : (value as unknown as Window & typeof globalThis));
 }
 
 afterEach(() => {

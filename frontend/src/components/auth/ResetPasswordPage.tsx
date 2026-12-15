@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Loader2, Lock, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { ROUTES } from '@/lib/constants/routes';
 import { resetPasswordSchema } from '@/lib/schemas/auth';
 import { toast } from 'sonner';
@@ -13,9 +14,11 @@ export const ResetPasswordPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
   const [verifying, setVerifying] = useState(true);
   const [isRecoveryFlow, setIsRecoveryFlow] = useState(false);
   const { updatePassword } = useAuth();
+  const { t } = useLanguage();
   const router = useRouter();
 
   useEffect(() => {
@@ -40,14 +43,14 @@ export const ResetPasswordPage: React.FC = () => {
 
     const result = resetPasswordSchema.safeParse({ password, confirmPassword });
     if (!result.success) {
-      toast.error(result.error.issues[0].message);
+      setFormError(t(result.error.issues[0].message));
       return;
     }
 
     setSubmitting(true);
     try {
       await updatePassword(password);
-      toast.success('Password updated. Please sign in again.');
+      toast.success(t('reset_password_success'));
       router.replace(ROUTES.HOME);
     } catch {
       // Error already handled in context
@@ -64,8 +67,8 @@ export const ResetPasswordPage: React.FC = () => {
             <ShieldCheck size={20} />
           </div>
           <div>
-            <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Reset Password</h1>
-            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Set a new password for your account.</p>
+            <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">{t('reset_password_title')}</h1>
+            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{t('reset_password_subtitle')}</p>
           </div>
         </div>
 
@@ -76,26 +79,29 @@ export const ResetPasswordPage: React.FC = () => {
         ) : !isRecoveryFlow ? (
           <div className="space-y-4">
             <p className="text-sm font-semibold text-amber-600">
-              This reset link is invalid or has expired. Please request a new password reset email.
+              {t('reset_password_invalid_link')}
             </p>
             <Link
               href={ROUTES.HOME}
               className="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-slate-900 dark:bg-cyan-400 text-white dark:text-slate-950 text-sm font-bold"
             >
-              Return Home
+              {t('reset_password_return_home')}
             </Link>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
-              <label className="text-[11px] font-black uppercase tracking-widest text-slate-400">New Password</label>
+              <label htmlFor="reset-new-password" className="text-[11px] font-black uppercase tracking-widest text-slate-400">{t('reset_password_new_label')}</label>
               <div className="relative">
                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
                 <input
                   type="password"
+                  id="reset-new-password"
+                  aria-invalid={!!formError}
+                  aria-describedby={formError ? 'reset-password-error' : undefined}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter new password"
+                  onChange={(e) => { setPassword(e.target.value); if (formError) setFormError(''); }}
+                  placeholder={t('reset_password_new_placeholder')}
                   required
                   className="w-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white border-2 border-slate-100 dark:border-slate-800 rounded-2xl py-4 pl-12 pr-4 text-sm font-bold focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10"
                 />
@@ -103,26 +109,35 @@ export const ResetPasswordPage: React.FC = () => {
             </div>
 
             <div className="space-y-2">
-              <label className="text-[11px] font-black uppercase tracking-widest text-slate-400">Confirm Password</label>
+              <label htmlFor="reset-confirm-password" className="text-[11px] font-black uppercase tracking-widest text-slate-400">{t('reset_password_confirm_label')}</label>
               <div className="relative">
                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
                 <input
                   type="password"
+                  id="reset-confirm-password"
+                  aria-invalid={!!formError}
+                  aria-describedby={formError ? 'reset-password-error' : undefined}
                   value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Confirm new password"
+                  onChange={(e) => { setConfirmPassword(e.target.value); if (formError) setFormError(''); }}
+                  placeholder={t('reset_password_confirm_placeholder')}
                   required
                   className="w-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white border-2 border-slate-100 dark:border-slate-800 rounded-2xl py-4 pl-12 pr-4 text-sm font-bold focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10"
                 />
               </div>
             </div>
+
+            {formError && (
+              <p role="alert" id="reset-password-error" className="text-sm font-semibold text-rose-500">
+                {formError}
+              </p>
+            )}
 
             <button
               type="submit"
               disabled={submitting}
               className="w-full bg-slate-900 dark:bg-cyan-400 py-4 rounded-2xl text-white dark:text-slate-950 font-black text-sm flex items-center justify-center gap-2 disabled:opacity-50"
             >
-              {submitting ? <Loader2 className="animate-spin" size={18} /> : 'Update Password'}
+              {submitting ? <Loader2 className="animate-spin" size={18} /> : t('reset_password_submit')}
             </button>
           </form>
         )}

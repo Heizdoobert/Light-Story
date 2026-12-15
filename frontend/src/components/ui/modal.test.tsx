@@ -1,19 +1,24 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { Modal } from './modal';
+import { LanguageProvider } from '@/context/LanguageContext';
 
 function Harness({ onClose }: { onClose?: () => void }) {
   return (
-    <>
+    <LanguageProvider initialLanguage="VI">
       <button>Open background</button>
       <Modal isOpen onClose={onClose ?? (() => {})} title="Test modal">
         <label htmlFor="name">Name</label>
         <input id="name" />
         <button type="button">Save</button>
       </Modal>
-    </>
+    </LanguageProvider>
   );
 }
+
+beforeEach(() => {
+  document.documentElement.dataset.lang = 'VI';
+});
 
 afterEach(() => {
   vi.restoreAllMocks();

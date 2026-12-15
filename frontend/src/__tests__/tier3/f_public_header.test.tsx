@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: state.push }),
+  usePathname: () => "/",
 }));
 
 vi.mock('@/context/AuthContext', () => ({
@@ -72,8 +73,16 @@ describe('Header auth flow (public UI overhaul)', () => {
 
   it('logged out: login button navigates to /auth/login instead of opening a popup', () => {
     render(<Header />);
-    fireEvent.click(screen.getByRole('button', { name: 'login' }));
-    expect(state.push).toHaveBeenCalledWith(ROUTES.LOGIN);
+    const loginButtons = screen.getAllByRole('button', { name: 'login' });
+    // Desktop button + mobile icon-only button (M5); every one must navigate.
+    expect(loginButtons.length).toBeGreaterThanOrEqual(2);
+    expect(loginButtons[0].className).toContain('min-w-[46px]');
+    expect(loginButtons[0].className).toContain('min-h-[46px]');
+    for (const btn of loginButtons) {
+      state.push.mockClear();
+      fireEvent.click(btn);
+      expect(state.push).toHaveBeenCalledWith(ROUTES.LOGIN);
+    }
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 

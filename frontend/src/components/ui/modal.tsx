@@ -3,6 +3,7 @@
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
+import { useLanguage } from '@/context/LanguageContext';
 
 export interface ModalProps {
   isOpen: boolean;
@@ -15,6 +16,7 @@ export interface ModalProps {
 }
 
 export function Modal({ isOpen, onClose, title, children, className, variant = 'light' }: ModalProps) {
+  const { t } = useLanguage();
   const titleId = React.useId();
   const closeRef = React.useRef<HTMLButtonElement>(null);
   const panelRef = React.useRef<HTMLDivElement>(null);
@@ -95,7 +97,7 @@ export function Modal({ isOpen, onClose, title, children, className, variant = '
           <button
             ref={closeRef}
             onClick={onClose}
-            aria-label="Đóng"
+            aria-label={t("modal_close")}
             className={cn(
               'p-1 rounded-lg text-slate-400 transition-colors',
               dark ? 'hover:bg-slate-800 hover:text-white' : 'hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600'

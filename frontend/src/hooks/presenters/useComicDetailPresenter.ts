@@ -12,7 +12,6 @@ import { proxiedR2ImageUrl } from "@/services/comics/comicCms.service";
 import { fetchStoryById } from "@/services/comics/story.service";
 import { fetchChaptersByStoryId } from "@/services/comics/chapter.service";
 import { apiClient } from "@/lib/api/apiClient";
-import { getVietnameseStatus } from "@/lib/utils/status-styles";
 import { QUERY_KEYS } from "@/lib/constants/query-keys";
 
 type ComicDetailProps = {
@@ -170,7 +169,6 @@ export function useComicDetailPresenter({
     loading,
     readChapters,
     handleImageError,
-    getVietnameseStatus,
     coverUrl,
     latestChapter,
     firstChapter,

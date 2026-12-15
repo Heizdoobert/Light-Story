@@ -6,7 +6,6 @@ import {
   ArrowUp,
   Globe,
   Users,
-  ShieldCheck,
   Compass,
   User,
   FileCheck2,
@@ -16,7 +15,7 @@ import { useLanguage } from '@/context/LanguageContext';
 
 export default function PublicFooter() {
   const pathname = usePathname();
-  const { language, t } = useLanguage();
+  const { t } = useLanguage();
 
   // Hide footer on admin routes
   if (pathname?.startsWith(ROUTES.ADMIN.ROOT)) return null;
@@ -52,13 +51,6 @@ export default function PublicFooter() {
               {t('footer_about')}
             </p>
 
-            {/* System Status Indicator */}
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-300 shadow-2xs">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-              <span>{t('footer_system_status')}</span>
-              <ShieldCheck size={13} className="text-emerald-500 shrink-0 ml-0.5" />
-            </div>
-
             {/* Social & Community Links */}
             <div className="pt-1 flex items-center gap-2.5">
               <Link
@@ -75,7 +67,7 @@ export default function PublicFooter() {
                 title={t('nav_group')}
               >
                 <Users size={14} className="text-orange-500" />
-                <span>{language === 'VI' ? 'Nhóm độc giả' : 'Group'}</span>
+                <span>{t('footer_group_link')}</span>
               </Link>
             </div>
           </div>
@@ -124,7 +116,7 @@ export default function PublicFooter() {
                   href={`${ROUTES.SEARCH}?sort=newest`}
                   className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
                 >
-                  {language === 'VI' ? 'Truyện mới cập nhật' : 'Newly Updated'}
+                  {t('footer_new_updates')}
                 </Link>
               </li>
             </ul>
@@ -150,7 +142,7 @@ export default function PublicFooter() {
                   href={ROUTES.USER.PROFILE}
                   className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
                 >
-                  {language === 'VI' ? 'Hồ sơ người dùng' : 'User Profile'}
+                  {t('footer_user_profile')}
                 </Link>
               </li>
               <li>
@@ -166,7 +158,7 @@ export default function PublicFooter() {
                   href={ROUTES.REGISTER}
                   className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
                 >
-                  {language === 'VI' ? 'Đăng ký tài khoản' : 'Register Account'}
+                  {t('footer_register_account')}
                 </Link>
               </li>
             </ul>
@@ -179,30 +171,6 @@ export default function PublicFooter() {
               <span>{t('footer_legal')}</span>
             </h4>
             <ul className="space-y-2 text-xs font-medium">
-              <li>
-                <Link
-                  href={ROUTES.HOME}
-                  className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
-                >
-                  {t('footer_terms')}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href={ROUTES.HOME}
-                  className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
-                >
-                  {t('footer_privacy')}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href={ROUTES.HOME}
-                  className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
-                >
-                  {t('footer_dmca')}
-                </Link>
-              </li>
               <li>
                 <Link
                   href={ROUTES.GROUP}
