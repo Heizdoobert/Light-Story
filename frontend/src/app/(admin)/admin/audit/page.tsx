@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { apiClient } from '@/lib/api/apiClient';
 import { ROUTES } from '@/lib/constants/routes';
 import { useRoleGuard } from '@/hooks/common/use-role-guard';
+import { useLanguage } from '@/context/LanguageContext';
 
 export interface AuditLogRow {
   id: string;
@@ -18,6 +19,7 @@ const PAGE_SIZE = 50;
 
 export default function AdminAuditPage() {
   useRoleGuard(["superadmin"], ROUTES.ADMIN.DASHBOARD);
+  const { language } = useLanguage();
   const [logs, setLogs] = useState<AuditLogRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -74,14 +76,14 @@ export default function AdminAuditPage() {
     return (
       <div className="flex flex-col text-xs leading-tight">
         <span className="font-bold text-slate-800 dark:text-slate-200">
-          {d.toLocaleDateString('vi-VN', {
+          {d.toLocaleDateString(language.toLowerCase(), {
             year: 'numeric',
             month: '2-digit',
             day: '2-digit',
           })}
         </span>
         <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-          {d.toLocaleTimeString('vi-VN', {
+          {d.toLocaleTimeString(language.toLowerCase(), {
             hour: '2-digit',
             minute: '2-digit',
             second: '2-digit',

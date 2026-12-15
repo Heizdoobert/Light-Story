@@ -18,6 +18,17 @@ beforeEach(() => {
   vi.stubGlobal('IntersectionObserver', MockObserver);
 });
 
+vi.mock('@/context/LanguageContext', async () => {
+  const { TRANSLATIONS } = await import('@/lib/i18n/translations');
+  return {
+    useLanguage: () => ({
+      t: (key: string) => TRANSLATIONS.VI[key] ?? key,
+      language: 'VI',
+      setLanguage: () => {},
+    }),
+  };
+});
+
 describe('ChapterImage', () => {
   it('renders image with correct attributes when visible', async () => {
     render(<ChapterImage src="https://example.com/page-1.jpg" alt="Trang 1" index={0} />);

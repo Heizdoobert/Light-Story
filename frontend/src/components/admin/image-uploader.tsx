@@ -9,6 +9,7 @@ import { getR2ImageUrl } from "@/lib/utils/image-url";
 import Image from "next/image";
 import { cbzBasename, isCbzOrZipFile } from "@/lib/r2/cbz-name";
 import { toast } from "sonner";
+import { useLanguage } from "@/context/LanguageContext";
 import { formatBytes, DEFAULT_MAX_FILE_SIZE, storageManager, StorageManager } from "@/sdk";
 import { loadComponent } from "@/sdk";
 
@@ -36,6 +37,7 @@ export function ImageUploader({
   const [progressMsg, setProgressMsg] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const { t } = useLanguage();
 
   const processFiles = async (files: FileList | File[]) => {
     if (isUploading) return;
@@ -62,8 +64,8 @@ export function ImageUploader({
         { maxSizeBytes }
       );
       if (!validation.valid) {
-        const reason = validation.error || "Tệp không hợp lệ";
-        toast.error(`Tệp ${file.name} (${formatBytes(file.size)}) không hợp lệ: ${reason}`);
+        const reason = validation.error || t("admin_uploader_invalid_file");
+        toast.error(t("admin_uploader_invalid_toast").replace("{name}", file.name).replace("{size}", formatBytes(file.size)).replace("{reason}", reason));
         onValidationError?.(file, reason);
         return;
       }
@@ -76,7 +78,7 @@ export function ImageUploader({
     const handleCbz = async (file: File) => {
       const name = cbzBasename(file.name);
       if (name) onCbzName?.(name);
-      toast.info(`Đang giải nén tập tin comic ${file.name} (${formatBytes(file.size)})...`);
+      toast.info(t("admin_uploader_extracting").replace("{name}", file.name).replace("{size}", formatBytes(file.size)));
       const cbzRes = await processCbzFile(file, folder, (_curr, _tot, msg) => {
         setProgressMsg(msg);
       });
@@ -87,22 +89,30 @@ export function ImageUploader({
         } else {
           uploadedUrls.push(...cbzRes.urls);
         }
-        toast.success(`Đã tải lên ${cbzRes.urls.length} trang ảnh từ tệp ${file.name} (${formatBytes(file.size)})!`);
+        toast.success(t("admin_uploader_uploaded_pages").replace("{count}", String(cbzRes.urls.length)).replace("{name}", file.name).replace("{size}", formatBytes(file.size)));
       } else if (cbzRes.failed > 0) {
-        toast.error(`Không thể tải hết trang ảnh từ ${file.name}: ${cbzRes.error || `${cbzRes.failed} trang thất bại`}. Chương không được tạo.`);
+        toast.error(
+          t("admin_uploader_partial_failed")
+            .replace("{name}", file.name)
+            .replace(
+              "{reason}",
+              cbzRes.error ||
+                t("admin_uploader_pages_failed").replace("{count}", String(cbzRes.failed)),
+            ),
+        );
       } else {
-        toast.error(cbzRes.error || `Không thể giải nén tệp ${file.name}`);
+        toast.error(cbzRes.error || t("admin_uploader_extract_failed").replace("{name}", file.name));
       }
     };
 
     const handleImage = async (file: File, i: number, total: number) => {
-      setProgressMsg(`Đang tải lên ảnh ${i}/${total} (${formatBytes(file.size)})...`);
+      setProgressMsg(t("admin_uploader_uploading_image").replace("{current}", String(i)).replace("{total}", String(total)).replace("{size}", formatBytes(file.size)));
       const resized = await resizeImageFile(file);
       const res = await uploadToR2(resized.file, folder);
       if (res.success && res.url) {
         uploadedUrls.push(res.url);
       } else {
-        toast.error(`Tải lên ảnh ${file.name} (${formatBytes(file.size)}) thất bại`);
+        toast.error(t("admin_uploader_upload_failed").replace("{name}", file.name).replace("{size}", formatBytes(file.size)));
       }
     };
 
@@ -174,10 +184,10 @@ export function ImageUploader({
           <FileArchive size={32} className="text-slate-400 group-hover:text-orange-500 transition-colors" />
         </div>
         <span className="text-sm font-bold text-slate-700 dark:text-slate-200 text-center">
-          Kéo thả ảnh hoặc chọn tệp truyện <strong>.CBZ / .ZIP / Hình Ảnh</strong>
+          {t("admin_uploader_drop_title")} <strong>{t("admin_uploader_drop_formats")}</strong>
         </span>
         <span className="text-xs text-slate-400 mt-1 text-center">
-          Hỗ trợ tải lên bộ tệp truyện <strong>.cbz</strong> (tối đa {formatBytes(maxSizeBytes)}, tự động giải nén & sắp xếp thứ tự trang lên R2 Storage)
+          {t("admin_uploader_drop_before")} <strong>.cbz</strong> {t("admin_uploader_drop_after").replace("{size}", formatBytes(maxSizeBytes))}
         </span>
         <input
           ref={inputRef}
@@ -192,7 +202,7 @@ export function ImageUploader({
       {isUploading && (
         <div className="p-4 bg-orange-500/10 border border-orange-500/30 rounded-xl flex items-center gap-3 text-xs font-semibold text-orange-500 animate-pulse">
           <FileArchive size={20} className="shrink-0" />
-          <span>{progressMsg || "Đang xử lý & tải lên hạ tầng R2..."}</span>
+          <span>{progressMsg || t("admin_uploader_processing")}</span>
         </div>
       )}
 
@@ -200,20 +210,20 @@ export function ImageUploader({
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs text-slate-500 font-semibold px-1">
             <span className="flex items-center gap-1.5 text-emerald-500">
-              <CheckCircle2 size={14} /> Đã tải lên {previews.length} trang ảnh chương
+              <CheckCircle2 size={14} /> {t("admin_uploader_uploaded_count").replace("{count}", String(previews.length))}
             </span>
             <button
               type="button"
               onClick={() => setPreviews([])}
               className="text-rose-500 hover:underline"
             >
-              Xóa tất cả
+              {t("clear_all")}
             </button>
           </div>
           <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-3 max-h-80 overflow-y-auto p-2 bg-slate-950/40 rounded-xl border border-slate-800">
             {previews.map((src, i) => (
               <div key={i} className="relative aspect-[3/4] rounded-xl overflow-hidden border border-slate-700 bg-slate-900 group">
-                <Image src={getR2ImageUrl(src)} alt={`Trang ${i + 1}`} loading="lazy" className="w-full h-full object-cover" />
+                <Image src={getR2ImageUrl(src)} alt={t("admin_uploader_page_alt").replace("{page}", String(i + 1))} loading="lazy" className="w-full h-full object-cover" />
                 <span className="absolute bottom-1 left-1 px-1.5 py-0.5 bg-black/80 text-[10px] font-bold text-white rounded">
                   P.{i + 1}
                 </span>
@@ -221,7 +231,7 @@ export function ImageUploader({
                   type="button"
                   onClick={() => removePreview(i)}
                   className="absolute top-1 right-1 p-1 bg-black/80 text-white rounded-full hover:bg-red-600 transition-colors"
-                  title="Xóa trang này"
+                  title={t("admin_uploader_remove_page")}
                 >
                   <X size={12} />
                 </button>

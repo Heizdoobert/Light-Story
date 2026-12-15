@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ImageOff, RefreshCw } from 'lucide-react';
 import Image from 'next/image';
+import { useLanguage } from '@/context/LanguageContext';
 
 type ChapterImageProps = {
   src: string;
@@ -21,6 +22,7 @@ export const ChapterImage: React.FC<ChapterImageProps> = ({ src, alt, index, cla
   const [visible, setVisible] = useState(priority);
   const [autoRetryCount, setAutoRetryCount] = useState(0);
   const [imgKey, setImgKey] = useState(src);
+  const { t } = useLanguage();
   const containerRef = useRef<HTMLDivElement>(null);
   const isMountedRef = useRef(true);
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -110,19 +112,19 @@ export const ChapterImage: React.FC<ChapterImageProps> = ({ src, alt, index, cla
 
       {visible && !loaded && !error && (
         <div className="absolute inset-0 animate-pulse bg-slate-200 dark:bg-slate-800/60 flex items-center justify-center">
-          <span className="text-xs font-semibold text-slate-400">Đang tải trang {index + 1}...</span>
+          <span className="text-xs font-semibold text-slate-400">{t("chapter_image_loading").replace("{page}", String(index + 1))}</span>
         </div>
       )}
 
       {error ? (
         <div className="py-12 flex flex-col items-center justify-center gap-3 text-slate-400">
           <ImageOff className="w-8 h-8 text-rose-400" />
-          <p className="text-xs">Không thể tải trang {index + 1}</p>
+          <p className="text-xs">{t("chapter_image_error").replace("{page}", String(index + 1))}</p>
           <button
             onClick={handleRetry}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-medium hover:bg-slate-700 transition"
           >
-            <RefreshCw className="w-3.5 h-3.5" /> Thử lại
+            <RefreshCw className="w-3.5 h-3.5" /> {t("chapter_image_retry")}
           </button>
         </div>
       ) : (

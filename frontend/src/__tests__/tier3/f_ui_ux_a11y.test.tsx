@@ -112,13 +112,14 @@ describe('UI/UX and Accessibility Standards (jakubkrehel/skills)', () => {
     expect(categoriesBtn).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('manages ARIA menu semantics and expanded state on user profile avatar button', async () => {
+  it('manages disclosure expanded state on user profile avatar button', async () => {
     state.loggedIn = true;
     render(<Header />);
 
-    const userMenuBtn = screen.getByRole('button', { name: 'Menu tài khoản' });
+    const userMenuBtn = screen.getByRole('button', { name: 'header_account_menu' });
     expect(userMenuBtn).toBeInTheDocument();
-    expect(userMenuBtn).toHaveAttribute('aria-haspopup', 'menu');
+    // Disclosure pattern: panel is a plain list of links/buttons, so no fake menu semantics
+    expect(userMenuBtn).not.toHaveAttribute('aria-haspopup');
     expect(userMenuBtn).toHaveAttribute('aria-expanded', 'false');
 
     // Click to open user menu dropdown

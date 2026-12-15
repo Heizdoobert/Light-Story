@@ -18,18 +18,18 @@ import { useLanguage } from "@/context/LanguageContext";
 import { ROUTES } from "@/lib/constants/routes";
 import { sanitizeImageUrl, getFallbackAvatar, proxyAvatarUrl } from "@/lib/security/security-utils";
 
-const details = (profile: NonNullable<ReturnType<typeof useAuth>["profile"]>, t: (key: string) => string) => [
+const details = (profile: NonNullable<ReturnType<typeof useAuth>["profile"]>, t: (key: string) => string, locale: string) => [
   { icon: Mail, label: t("profile_email"), value: profile.email },
   { icon: User, label: t("profile_full_name"), value: profile.full_name || "—" },
   { icon: CheckCircle, label: t("profile_status"), value: t("profile_active") },
   ...(profile.created_at
-    ? [{ icon: Clock, label: t("profile_member_since"), value: new Date(profile.created_at).toLocaleDateString("vi-VN", { year: "numeric", month: "long", day: "numeric" }) }]
+    ? [{ icon: Clock, label: t("profile_member_since"), value: new Date(profile.created_at).toLocaleDateString(locale, { year: "numeric", month: "long", day: "numeric" }) }]
     : []),
 ];
 
 export const ProfilePageContent: React.FC = () => {
   const router = useRouter();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const {
     user,
     profile,
@@ -128,7 +128,7 @@ export const ProfilePageContent: React.FC = () => {
               </div>
 
               <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                {details(effectiveProfile, t).map(({ icon: Icon, label, value }) => (
+                {details(effectiveProfile, t, language.toLowerCase()).map(({ icon: Icon, label, value }) => (
                   <div key={label} className="flex items-center gap-4 py-4 first:pt-0 last:pb-0">
                     <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500/10 to-amber-600/10 dark:from-orange-500/10 dark:to-amber-600/10 flex items-center justify-center shrink-0">
                       <Icon size={16} className="text-orange-500 dark:text-accent" />

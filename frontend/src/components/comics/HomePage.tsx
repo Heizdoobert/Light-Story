@@ -15,6 +15,7 @@ import { AdRenderer } from "@/components/reader/AdRenderer";
 import { useHomePagePresenter } from "@/hooks/presenters/useHomePagePresenter";
 import { ROUTES } from "@/lib/constants/routes";
 import Image from 'next/image';
+import { useLanguage } from "@/context/LanguageContext";
 
 type HomePageProps = {
   initialComics?: Comic[];
@@ -73,6 +74,7 @@ export const HomePage: React.FC<HomePageProps> = ({
     getComicCover,
     applyComicCoverFallback,
   } = useHomePagePresenter(initialComics, initialTrending, initialLatestChapters, hydrated);
+  const { language } = useLanguage();
 
   const spotlight = trendingComics[0];
   const restOfTrending = trendingComics.slice(1);
@@ -164,7 +166,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               <Link
                 key={`trending-${comic.id}`}
                 href={ROUTES.COMIC_DETAIL(comic.id)}
-                className="group relative w-32 sm:w-40 flex-shrink-0 outline-none block"
+                className="group relative w-32 sm:w-40 flex-shrink-0 block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
               >
                 <div className="relative overflow-hidden rounded-xl aspect-[3/4] bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-white/10 group-hover:border-orange-500 dark:group-hover:border-accent transition-colors">
                   <Image
@@ -215,7 +217,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               <Link
                 key={`history-${comic.id}`}
                 href={ROUTES.CHAPTER_READER(comic.id, comic.chapterId ?? "")}
-                className="group relative w-32 sm:w-40 flex-shrink-0 outline-none block"
+                className="group relative w-32 sm:w-40 flex-shrink-0 block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
               >
                 <div className="relative overflow-hidden rounded-xl aspect-[3/4] bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-white/10 group-hover:border-orange-500 dark:group-hover:border-accent transition-colors">
                   <Image
@@ -304,7 +306,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                         </span>
                         {comic.updated_at && (
                           <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">
-                            {new Date(comic.updated_at).toLocaleDateString("vi-VN")}
+                            {new Date(comic.updated_at).toLocaleDateString(language.toLowerCase())}
                           </span>
                         )}
                       </div>

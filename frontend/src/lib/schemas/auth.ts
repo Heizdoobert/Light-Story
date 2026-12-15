@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-export const signInPasswordSchema = z.string().min(1, "Please enter your password");
+export const signInPasswordSchema = z.string().min(1, "auth_password_required");
 
-export const passwordSchema = z.string().min(6, "Password must be at least 6 characters");
+export const passwordSchema = z.string().min(6, "auth_password_min_6");
 
 export const signInSchema = z.object({
   email: z.string().email("auth_invalid_email"),
@@ -27,7 +27,7 @@ export const resetPasswordSchema = z
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: "Password confirmation does not match",
+    message: "auth_password_mismatch",
     path: ["confirmPassword"],
   });
 

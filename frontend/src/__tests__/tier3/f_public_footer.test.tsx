@@ -47,7 +47,7 @@ describe("PublicFooter Component", () => {
     const fanpageLink = screen.getByText("Fanpage").closest("a");
     expect(fanpageLink).toHaveAttribute("href", ROUTES.FANPAGE);
 
-    const groupLink = screen.getByText("Nhóm độc giả").closest("a");
+    const groupLink = screen.getByText("footer_group_link").closest("a");
     expect(groupLink).toHaveAttribute("href", ROUTES.GROUP);
   });
 

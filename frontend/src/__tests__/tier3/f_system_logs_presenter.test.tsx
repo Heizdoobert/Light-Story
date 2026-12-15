@@ -108,7 +108,7 @@ describe('SystemLogsPage Component & Interactions', () => {
     expect(screen.getByText('Error: Connection timeout at checkout.ts:42:15', { exact: false })).toBeInTheDocument();
     expect(screen.getByText(/"orderId": "ord_123"/, { exact: false })).toBeInTheDocument();
 
-    const closeBtn = screen.getByLabelText('Close modal');
+    const closeBtn = screen.getByLabelText('modal_close');
     fireEvent.click(closeBtn);
 
     expect(setSelectedLogMock).toHaveBeenCalledWith(null);

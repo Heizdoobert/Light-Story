@@ -15,7 +15,7 @@ import { useLanguage } from '@/context/LanguageContext';
 
 export default function PublicFooter() {
   const pathname = usePathname();
-  const { language, t } = useLanguage();
+  const { t } = useLanguage();
 
   // Hide footer on admin routes
   if (pathname?.startsWith(ROUTES.ADMIN.ROOT)) return null;
@@ -67,7 +67,7 @@ export default function PublicFooter() {
                 title={t('nav_group')}
               >
                 <Users size={14} className="text-orange-500" />
-                <span>{language === 'VI' ? 'Nhóm độc giả' : 'Group'}</span>
+                <span>{t('footer_group_link')}</span>
               </Link>
             </div>
           </div>
@@ -116,7 +116,7 @@ export default function PublicFooter() {
                   href={`${ROUTES.SEARCH}?sort=newest`}
                   className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
                 >
-                  {language === 'VI' ? 'Truyện mới cập nhật' : 'Newly Updated'}
+                  {t('footer_new_updates')}
                 </Link>
               </li>
             </ul>
@@ -142,7 +142,7 @@ export default function PublicFooter() {
                   href={ROUTES.USER.PROFILE}
                   className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
                 >
-                  {language === 'VI' ? 'Hồ sơ người dùng' : 'User Profile'}
+                  {t('footer_user_profile')}
                 </Link>
               </li>
               <li>
@@ -158,7 +158,7 @@ export default function PublicFooter() {
                   href={ROUTES.REGISTER}
                   className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
                 >
-                  {language === 'VI' ? 'Đăng ký tài khoản' : 'Register Account'}
+                  {t('footer_register_account')}
                 </Link>
               </li>
             </ul>
@@ -171,30 +171,6 @@ export default function PublicFooter() {
               <span>{t('footer_legal')}</span>
             </h4>
             <ul className="space-y-2 text-xs font-medium">
-              <li>
-                <Link
-                  href={ROUTES.HOME}
-                  className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
-                >
-                  {t('footer_terms')}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href={ROUTES.HOME}
-                  className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
-                >
-                  {t('footer_privacy')}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href={ROUTES.HOME}
-                  className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
-                >
-                  {t('footer_dmca')}
-                </Link>
-              </li>
               <li>
                 <Link
                   href={ROUTES.GROUP}

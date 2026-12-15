@@ -8,10 +8,12 @@ import { Input } from '@/components/ui/input';
 import { updateComic } from '@/lib/actions/comic.actions';
 import { fetchStoryById } from '@/services/comics/story.service';
 import { ROUTES } from '@/lib/constants/routes';
+import { useLanguage } from '@/context/LanguageContext';
 
 export default function AdminEditComicPage({ params }: { params: Promise<{ comicId: string }> }) {
   const { comicId } = use(params);
   const router = useRouter();
+  const { t } = useLanguage();
   const [title, setTitle] = useState('');
   const [author, setAuthor] = useState('');
   const [description, setDescription] = useState('');
@@ -25,18 +27,18 @@ export default function AdminEditComicPage({ params }: { params: Promise<{ comic
     try {
       const story = await fetchStoryById(comicId);
       if (!story) {
-        setError('Không tìm thấy truyện');
+        setError(t('admin_comic_edit_not_found'));
         return;
       }
       setTitle(story.title || '');
       setAuthor(story.author || '');
       setDescription(story.description || '');
     } catch (err) {
-      setError((err as Error).message || 'Không thể tải thông tin truyện');
+      setError((err as Error).message || t('admin_comic_edit_load_failed'));
     } finally {
       setIsLoading(false);
     }
-  }, [comicId]);
+  }, [comicId, t]);
 
   useEffect(() => {
     loadComic();
@@ -48,13 +50,13 @@ export default function AdminEditComicPage({ params }: { params: Promise<{ comic
     try {
       const res = await updateComic(comicId, { title, author, description });
       if (res.success) {
-        toast.success('Lưu truyện thành công');
+        toast.success(t('admin_comic_edit_save_success'));
         router.push(ROUTES.ADMIN.COMICS);
         return;
       }
-      toast.error(res.error || 'Lưu truyện thất bại');
+      toast.error(res.error || t('admin_comic_edit_save_failed'));
     } catch (err) {
-      toast.error((err as Error).message || 'Lưu truyện thất bại');
+      toast.error((err as Error).message || t('admin_comic_edit_save_failed'));
     } finally {
       setIsSubmitting(false);
     }
@@ -63,7 +65,7 @@ export default function AdminEditComicPage({ params }: { params: Promise<{ comic
   if (isLoading) {
     return (
       <div className="max-w-3xl mx-auto py-6">
-        <p className="text-sm font-semibold animate-pulse">Đang tải thông tin truyện...</p>
+        <p className="text-sm font-semibold animate-pulse">{t('admin_comic_edit_loading')}</p>
       </div>
     );
   }
@@ -77,7 +79,7 @@ export default function AdminEditComicPage({ params }: { params: Promise<{ comic
           onClick={loadComic}
           className="px-4 py-2 text-sm rounded-xl bg-orange-500 text-white font-semibold hover:bg-orange-600"
         >
-          Thử Lại
+          {t('admin_comic_edit_retry')}
         </button>
       </div>
     );
@@ -85,19 +87,20 @@ export default function AdminEditComicPage({ params }: { params: Promise<{ comic
 
   return (
     <div className="max-w-3xl mx-auto py-6">
-      <FormEditor title="Chỉnh Sửa Thông Tin Truyện" onSubmit={handleSubmit} isSubmitting={isSubmitting}>
+      <FormEditor title={t('admin_comic_edit_title')} onSubmit={handleSubmit} isSubmitting={isSubmitting}>
         <div className="space-y-4">
           <div className="space-y-2">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Tên Truyện</label>
-            <Input type="text" value={title} onChange={(e) => setTitle(e.target.value)} required />
+            <label htmlFor="comic-edit-title" className="text-xs font-bold text-slate-700 dark:text-slate-300">{t('admin_comic_edit_name_label')}</label>
+            <Input id="comic-edit-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} required />
           </div>
           <div className="space-y-2">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Tác Giả</label>
-            <Input type="text" value={author} onChange={(e) => setAuthor(e.target.value)} />
+            <label htmlFor="comic-edit-author" className="text-xs font-bold text-slate-700 dark:text-slate-300">{t('admin_comic_edit_author_label')}</label>
+            <Input id="comic-edit-author" type="text" value={author} onChange={(e) => setAuthor(e.target.value)} />
           </div>
           <div className="space-y-2">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Mô Tả</label>
+            <label htmlFor="comic-edit-description" className="text-xs font-bold text-slate-700 dark:text-slate-300">{t('admin_comic_edit_description_label')}</label>
             <textarea
+              id="comic-edit-description"
               className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
               rows={4}
               value={description}

@@ -173,6 +173,7 @@ export function AdminSidebar({ mobileOpen = false, onClose }: AdminSidebarProps)
               href={ROUTES.HOME}
               className="p-2 rounded-xl text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               title={t("admin_back_to_home")}
+              aria-label={t("admin_back_to_home")}
             >
               <Home size={16} />
             </Link>
@@ -189,7 +190,7 @@ export function AdminSidebar({ mobileOpen = false, onClose }: AdminSidebarProps)
         </div>
 
         {/* Grouped Navigation Links */}
-        <nav className="space-y-4 overflow-y-auto max-h-[calc(100vh-220px)] pr-1 custom-scrollbar">
+        <nav aria-label={t("admin_nav_label")} className="space-y-4 overflow-y-auto max-h-[calc(100vh-220px)] pr-1 custom-scrollbar">
           {NAV_GROUPS.map((group) => {
             const groupItems = visibleItems.filter((item) => group.itemIds.includes(item.id));
             if (groupItems.length === 0) return null;

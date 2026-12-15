@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
@@ -39,11 +39,47 @@ export const SearchPageContent: React.FC<{
   } = useSearchPresenter(initialCategory, initialData);
   const [inputValue, setInputValue] = useState(keyword);
 
+  const filterPanelRef = useRef<HTMLDivElement>(null);
+  const filterCloseRef = useRef<HTMLButtonElement>(null);
+
   // Keep the big search input in sync when navigating with a new keyword
   // (e.g. header search while already on /search), incl. clearing.
   useEffect(() => {
     setInputValue(keyword);
   }, [keyword]);
+
+  useEffect(() => {
+    if (!showFilter) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    document.body.style.overflow = 'hidden';
+    filterCloseRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowFilter(false);
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const focusables = filterPanelRef.current?.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
+      );
+      if (!focusables || focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = 'unset';
+      window.removeEventListener('keydown', onKeyDown);
+      previouslyFocused?.focus();
+    };
+  }, [showFilter]);
 
   return (
     <div className="min-h-screen bg-zinc-100 dark:bg-zinc-950 transition-colors duration-500 pb-20">
@@ -58,6 +94,7 @@ export const SearchPageContent: React.FC<{
               className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-60"
             />
             <motion.div
+              ref={filterPanelRef}
               role="dialog"
               aria-modal="true"
               aria-label={t("filter_menu_title")}
@@ -77,8 +114,10 @@ export const SearchPageContent: React.FC<{
                   </span>
                 </div>
                 <button
+                  ref={filterCloseRef}
+                  type="button"
                   onClick={() => setShowFilter(false)}
-                  aria-label={t("close") || "Đóng"}
+                  aria-label={t("close")}
                   className="p-2 bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-red-500 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none rounded-full transition-colors"
                 >
                   <X size={20} />
@@ -223,7 +262,7 @@ export const SearchPageContent: React.FC<{
                 <Link
                   key={comic.id}
                   href={ROUTES.COMIC_DETAIL(comic.id)}
-                  className="block outline-none cursor-pointer w-full max-w-[180px]"
+                  className="block cursor-pointer w-full max-w-[180px] rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <motion.div
                     initial={{ opacity: 0, y: 20 }}

@@ -22,6 +22,7 @@ export function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
 
   useEffect(() => {
     if (!isLoading && user) {
@@ -37,7 +38,14 @@ export function LoginForm() {
     e.preventDefault();
     const result = signInSchema.safeParse({ email, password });
     if (!result.success) {
-      toast.error(t(result.error.issues[0].message));
+      const fieldErrors: { email?: string; password?: string } = {};
+      for (const issue of result.error.issues) {
+        const field = issue.path[0];
+        if (field === "email" || field === "password") {
+          fieldErrors[field] = t(issue.message);
+        }
+      }
+      setErrors(fieldErrors);
       return;
     }
     setIsSubmitting(true);
@@ -107,9 +115,10 @@ export function LoginForm() {
         type="email"
         id="login-email"
         name="email"
+        error={errors.email}
         autoComplete="email"
         value={email}
-        onChange={(e) => setEmail(e.target.value)}
+        onChange={(e) => { setEmail(e.target.value); if (errors.email) setErrors((prev) => ({ ...prev, email: undefined })); }}
         placeholder="you@example.com"
         required
       />
@@ -119,9 +128,10 @@ export function LoginForm() {
         type="password"
         id="login-password"
         name="password"
+        error={errors.password}
         autoComplete="current-password"
         value={password}
-        onChange={(e) => setPassword(e.target.value)}
+        onChange={(e) => { setPassword(e.target.value); if (errors.password) setErrors((prev) => ({ ...prev, password: undefined })); }}
         placeholder="••••••••"
         required
       />

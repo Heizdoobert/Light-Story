@@ -7,6 +7,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useTheme } from '@/context/ThemeContext';
 import { AdminSidebar } from '@/components/layout/admin-sidebar';
 import { AdminHeader } from '@/components/layout/admin-header';
+import { SkipToMainContent } from "@/components/ui/skip-to-main-content";
 import { ROUTES } from '@/lib/constants/routes';
 import { AntdRegistry, LightStoryThemeProvider } from '@light-story/ui';
 
@@ -50,12 +51,7 @@ export default function AdminRouteGroupLayout({ children }: { children: React.Re
   return (
     <AntdRegistry>
       <LightStoryThemeProvider mode={antdMode}>
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:px-4 focus:py-2 focus:bg-primary focus:text-white focus:rounded-lg"
-        >
-          Bỏ qua điều hướng
-        </a>
+        <SkipToMainContent className="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:px-4 focus:py-2 focus:bg-primary focus:text-white focus:rounded-lg" />
         <div className="min-h-screen flex bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
           <AdminSidebar mobileOpen={mobileSidebarOpen} onClose={() => setMobileSidebarOpen(false)} />
           <div className="flex-1 flex flex-col min-w-0 min-h-screen">

@@ -24,6 +24,7 @@ export function RegisterForm() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [registered, setRegistered] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -35,7 +36,14 @@ export function RegisterForm() {
       confirmPassword,
     });
     if (!result.success) {
-      toast.error(t(result.error.issues[0].message));
+      const fieldErrors: Record<string, string | undefined> = {};
+      for (const issue of result.error.issues) {
+        const field = issue.path[0];
+        if (typeof field === "string") {
+          fieldErrors[field] = t(issue.message);
+        }
+      }
+      setErrors(fieldErrors);
       return;
     }
     setIsSubmitting(true);
@@ -92,37 +100,45 @@ export function RegisterForm() {
     >
       <AuthField
         label={t("auth_full_name")}
+        id="register-full-name"
         type="text"
         value={fullName}
-        onChange={(e) => setFullName(e.target.value)}
+        onChange={(e) => { setFullName(e.target.value); if (errors.fullName) setErrors((prev) => ({ ...prev, fullName: undefined })); }}
         placeholder="Your name"
+        error={errors.fullName}
         required
       />
       <AuthField
         label={t("auth_email_address")}
+        id="register-email"
         icon={Mail}
         type="email"
         value={email}
-        onChange={(e) => setEmail(e.target.value)}
+        onChange={(e) => { setEmail(e.target.value); if (errors.email) setErrors((prev) => ({ ...prev, email: undefined })); }}
         placeholder="you@example.com"
+        error={errors.email}
         required
       />
       <AuthField
         label={t("auth_password")}
+        id="register-password"
         icon={Lock}
         type="password"
         value={password}
-        onChange={(e) => setPassword(e.target.value)}
+        onChange={(e) => { setPassword(e.target.value); if (errors.password) setErrors((prev) => ({ ...prev, password: undefined })); }}
         placeholder="••••••••"
+        error={errors.password}
         required
       />
       <AuthField
         label={t("auth_confirm_password")}
+        id="register-confirm-password"
         icon={KeyRound}
         type="password"
         value={confirmPassword}
-        onChange={(e) => setConfirmPassword(e.target.value)}
+        onChange={(e) => { setConfirmPassword(e.target.value); if (errors.confirmPassword) setErrors((prev) => ({ ...prev, confirmPassword: undefined })); }}
         placeholder="••••••••"
+        error={errors.confirmPassword}
         required
       />
     </AuthFormShell>

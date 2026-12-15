@@ -44,7 +44,7 @@ describe("Tier 1 System Update Suite", () => {
       expect(screen.getByText(/rất bất ngờ/)).toBeDefined();
 
       const spoilerBtn = screen.getByRole("button", {
-        name: /trùm cuối lộ diện/i,
+        name: /spoiler_reveal_label/i,
       });
       expect(spoilerBtn).toBeDefined();
       expect(spoilerBtn.getAttribute("aria-expanded")).toBe("false");

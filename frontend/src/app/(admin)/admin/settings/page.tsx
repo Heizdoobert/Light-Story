@@ -6,9 +6,11 @@ import { useAdminSettings } from "@/hooks/features/use-admin-settings";
 import { CONFIGURABLE_ROLES, type ConfigurableRole } from "@/lib/admin/sidebar-settings";
 import { useRoleGuard } from "@/hooks/common/use-role-guard";
 import { ROUTES } from "@/lib/constants/routes";
+import { useLanguage } from "@/context/LanguageContext";
 
 export default function AdminSettingsPage() {
   useRoleGuard(["superadmin"], ROUTES.ADMIN.COMICS);
+  const { t } = useLanguage();
   const {
     siteName,
     setSiteName,
@@ -42,19 +44,19 @@ export default function AdminSettingsPage() {
         <div>
           <h1 className="text-3xl font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
             <Settings className="text-orange-500" size={28} />
-            Cài Đặt Hệ Thống & Cấu Hình Site
+            {t("admin_settings_title")}
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Cấu hình tên website, trạng thái bảo trì và tham số hệ thống</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{t("admin_settings_subtitle")}</p>
         </div>
       </div>
 
       <form onSubmit={handleSaveSettings} className="space-y-6">
         {/* General Site Info */}
         <div className="bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-2xl p-6 shadow-xl space-y-4">
-          <h3 className="font-bold text-lg border-b border-slate-200 dark:border-slate-800 pb-3">Thông Tin Website</h3>
+          <h3 className="font-bold text-lg border-b border-slate-200 dark:border-slate-800 pb-3">{t("admin_settings_site_info")}</h3>
 
           <div>
-            <label htmlFor="site-name" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Tên Website *</label>
+            <label htmlFor="site-name" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">{t("admin_settings_site_name")}</label>
             <input
               id="site-name"
               type="text"
@@ -66,7 +68,7 @@ export default function AdminSettingsPage() {
           </div>
 
           <div>
-            <label htmlFor="site-description" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Mô Tả SEO Meta Website</label>
+            <label htmlFor="site-description" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">{t("admin_settings_site_description")}</label>
             <textarea
               id="site-description"
               rows={3}
@@ -79,16 +81,16 @@ export default function AdminSettingsPage() {
 
         {/* System Modes */}
         <div className="bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-2xl p-6 shadow-xl space-y-4">
-          <h3 className="font-bold text-lg border-b border-slate-200 dark:border-slate-800 pb-3">Chế Độ Hoạt Động & Bảo Trì</h3>
+          <h3 className="font-bold text-lg border-b border-slate-200 dark:border-slate-800 pb-3">{t("admin_settings_modes_title")}</h3>
 
           <div className="flex items-center justify-between p-4 bg-white dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800">
             <div>
               <p className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <ShieldAlert size={16} className="text-amber-400" />
-                Chế Độ Bảo Trì Website (Maintenance Mode)
+                {t("admin_settings_maintenance_title")}
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Khi bật, chỉ tài khoản Admin mới có thể truy cập hệ thống.
+                {t("admin_settings_maintenance_desc")}
               </p>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
@@ -96,7 +98,7 @@ export default function AdminSettingsPage() {
                 type="checkbox"
                 checked={maintenanceMode}
                 onChange={(e) => setMaintenanceMode(e.target.checked)}
-                aria-label="Maintenance mode"
+                aria-label={t("admin_settings_maintenance_aria")}
                 className="sr-only peer"
               />
               <div className="w-11 h-6 bg-slate-200 dark:bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-500"></div>
@@ -105,15 +107,15 @@ export default function AdminSettingsPage() {
 
           <div className="flex items-center justify-between p-4 bg-white dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800">
             <div>
-              <p className="text-sm font-bold text-slate-900 dark:text-white">Giao Diện Thu Gọn (Compact Mode)</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Tối ưu mật độ hiển thị danh sách cho màn hình nhỏ.</p>
+              <p className="text-sm font-bold text-slate-900 dark:text-white">{t("admin_settings_compact_title")}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{t("admin_settings_compact_desc")}</p>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
               <input
                 type="checkbox"
                 checked={compactMode}
                 onChange={(e) => setCompactMode(e.target.checked)}
-                aria-label="Compact mode"
+                aria-label={t("admin_settings_compact_aria")}
                 className="sr-only peer"
               />
               <div className="w-11 h-6 bg-slate-200 dark:bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-500"></div>
@@ -124,10 +126,10 @@ export default function AdminSettingsPage() {
         {/* Sidebar Control & Per-Role Visibility */}
         <div className="bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-2xl p-6 shadow-xl space-y-4">
           <h3 className="font-bold text-lg border-b border-slate-200 dark:border-slate-800 pb-3">
-            Điều Khiển Sidebar & Quyền Hiển Thị
+            {t("admin_settings_sidebar_control_title")}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Superadmin luôn thấy sidebar và tất cả menu. Cấu hình cho từng cấp quyền bên dưới.
+            {t("admin_settings_sidebar_control_desc")}
           </p>
 
           {CONFIGURABLE_ROLES.map((role) => (
@@ -137,16 +139,16 @@ export default function AdminSettingsPage() {
                 <div>
                   <p className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                     <Sidebar size={16} className="text-cyan-400" />
-                    Hiển Thị Sidebar
+                    {t("admin_settings_sidebar_visible")}
                   </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Bật/tắt thanh điều hướng bên trái cho vai trò này.</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{t("admin_settings_sidebar_visible_desc")}</p>
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer">
                   <input
                     type="checkbox"
                     checked={sidebarControl.sidebarEnabled[role]}
                     onChange={() => toggleSidebar(role)}
-                    aria-label={`Enable sidebar for ${role}`}
+                    aria-label={t("admin_settings_sidebar_aria").replace("{role}", role)}
                     className="sr-only peer"
                   />
                   <div className="w-11 h-6 bg-slate-200 dark:bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-500"></div>
@@ -156,16 +158,16 @@ export default function AdminSettingsPage() {
                 <div>
                   <p className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                     <Tags size={16} className="text-emerald-400" />
-                    Menu &quot;Thể Loại Truyện&quot;
+                    {t("admin_settings_categories_menu")}
                   </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Hiển thị mục thể loại trên sidebar cho vai trò này.</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{t("admin_settings_categories_menu_desc")}</p>
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer">
                   <input
                     type="checkbox"
                     checked={sidebarControl.categoriesVisible[role]}
                     onChange={() => toggleCategories(role)}
-                    aria-label={`Show categories for ${role}`}
+                    aria-label={t("admin_settings_categories_aria").replace("{role}", role)}
                     className="sr-only peer"
                   />
                   <div className="w-11 h-6 bg-slate-200 dark:bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-500"></div>
@@ -177,7 +179,7 @@ export default function AdminSettingsPage() {
 
         {/* Infrastructure Status */}
         <div className="bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-2xl p-6 shadow-xl space-y-4">
-          <h3 className="font-bold text-lg border-b border-slate-200 dark:border-slate-800 pb-3">Kết Nối Hạ Tầng Đã Thiết Lập</h3>
+          <h3 className="font-bold text-lg border-b border-slate-200 dark:border-slate-800 pb-3">{t("admin_settings_infra_title")}</h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="p-4 bg-white dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center gap-3">
@@ -185,7 +187,7 @@ export default function AdminSettingsPage() {
               <div>
                 <p className="text-xs font-bold text-slate-900 dark:text-white">Supabase Endpoint</p>
                 <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">
-                  {process.env.NEXT_PUBLIC_SUPABASE_URL || "Chưa cấu hình (NEXT_PUBLIC_SUPABASE_URL)"}
+                  {process.env.NEXT_PUBLIC_SUPABASE_URL || t("admin_settings_not_configured").replace("{name}", "NEXT_PUBLIC_SUPABASE_URL")}
                 </p>
               </div>
             </div>
@@ -202,7 +204,7 @@ export default function AdminSettingsPage() {
 
         <div className="flex justify-end pt-2">
           <Button type="submit" disabled={saving} className="bg-orange-500 hover:bg-orange-600 font-bold gap-2">
-            <Save size={18} /> {saving ? "Đang lưu..." : "Lưu Cài Đặt Hệ Thống"}
+            <Save size={18} /> {saving ? t("admin_settings_saving") : t("admin_settings_save")}
           </Button>
         </div>
       </form>

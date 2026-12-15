@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useLanguage } from "@/context/LanguageContext";
 
 export interface SpoilerTextProps {
   content: string;
@@ -17,40 +18,28 @@ export function containsSpoiler(text: string): boolean {
 }
 
 export const SpoilerTag: React.FC<{ text: string }> = ({ text }) => {
+  const { t } = useLanguage();
   const [revealed, setRevealed] = useState(false);
 
-  const toggle = (e: React.SyntheticEvent) => {
+  const toggle = (e: React.MouseEvent) => {
     e.stopPropagation();
     setRevealed((prev) => !prev);
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      toggle(e);
-    }
-  };
-
   return (
-    <span
-      role="button"
-      tabIndex={0}
+    <button
+      type="button"
       aria-expanded={revealed}
+      aria-label={revealed ? t("spoiler_hide_label") : t("spoiler_reveal_label")}
       onClick={toggle}
-      onKeyDown={handleKeyDown}
-      title={
-        revealed
-          ? "Bấm để ẩn nội dung tiết lộ"
-          : "Cảnh báo tiết lộ nội dung! Bấm để xem"
-      }
-      className={`inline-block px-1.5 py-0.5 mx-0.5 rounded transition-all cursor-pointer font-medium text-xs sm:text-sm select-none ${
+      className={`inline-block px-1.5 py-0.5 mx-0.5 rounded transition-all cursor-pointer font-medium text-xs sm:text-sm select-none text-left align-baseline ${
         revealed
           ? "bg-amber-500/10 dark:bg-amber-500/20 text-slate-900 dark:text-slate-100 border border-amber-500/30"
           : "bg-slate-800 text-transparent hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 border border-transparent"
       }`}
     >
-      {text}
-    </span>
+      {revealed ? text : <span aria-hidden="true">{text}</span>}
+    </button>
   );
 };
 
