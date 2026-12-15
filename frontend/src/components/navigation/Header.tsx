@@ -337,7 +337,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
         {/* Mobile search trigger button */}
         <button
           onClick={() => setQuickSearchOpen(true)}
-          className="flex sm:hidden p-3 rounded-xl bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-orange-500 hover:text-white dark:hover:bg-primary dark:hover:text-white transition-all shrink-0 cursor-pointer"
+          className="flex sm:hidden p-3 min-w-[44px] min-h-[44px] items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-orange-500 hover:text-white dark:hover:bg-primary dark:hover:text-white transition-all shrink-0 cursor-pointer"
           aria-label={t("search")}
           title={t("search")}
         >
@@ -469,7 +469,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
         </div>
 
         {/* Right Section: Theme Toggle, Language, Notifications, User / Login */}
-        <div className="flex items-center gap-1.5 sm:gap-3.5 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">
           {/* Theme Toggle Button (Light/Dark) */}
           <motion.button
             {...bounceClick}
@@ -480,6 +480,18 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
           >
             {theme === "light" ? <Moon size={18} className="text-slate-700" /> : <Sun size={18} className="text-amber-400" />}
           </motion.button>
+
+          {/* Mobile-only visible Sign In (below md, logged-out) */}
+          {!user && (
+            <motion.button
+              {...bounceClick}
+              onClick={() => (onLoginClick ? onLoginClick() : router.push(ROUTES.LOGIN))}
+              aria-label={t("login")}
+              className="md:hidden min-w-[46px] min-h-[46px] flex items-center justify-center rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 text-white shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+            >
+              <LogIn size={20} />
+            </motion.button>
+          )}
 
           {/* More menu on mobile below md */}
           <div className="relative md:hidden" ref={moreMenuRef}>
@@ -532,7 +544,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                         setIsMoreMenuOpen(false);
                         router.push(ROUTES.LOGIN);
                       }}
-                      className="w-full text-left px-4 py-2.5 text-sm font-bold text-orange-500 hover:bg-orange-50 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
+                      className="w-full text-left px-4 py-2.5 min-h-[44px] text-sm font-bold text-orange-500 hover:bg-orange-50 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
                     >
                       <LogIn size={16} />
                       <span>{t("login")}</span>
@@ -925,7 +937,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                           if (onLoginClick) onLoginClick();
                           else router.push(ROUTES.LOGIN);
                         }}
-                        className="w-full py-2.5 px-4 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white rounded-xl font-bold text-xs shadow-sm shadow-orange-500/20 flex items-center justify-center gap-2 cursor-pointer"
+                        className="w-full py-2.5 px-4 min-h-[44px] bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white rounded-xl font-bold text-xs shadow-sm shadow-orange-500/20 flex items-center justify-center gap-2 cursor-pointer"
                         aria-label={t("login")}
                       >
                         <LogIn size={15} />
