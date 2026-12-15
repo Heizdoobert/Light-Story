@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 import { ROUTES } from "@/lib/constants/routes";
 import { proxiedR2ImageUrl } from "@/services/comics/comicCms.service";
-import { getStatusStyles, getVietnameseStatus } from "@/lib/utils/status-styles";
+import { getStatusStyles } from "@/lib/utils/status-styles";
 import { useLanguage } from "@/context/LanguageContext";
 import { applyComicCoverFallback } from "@/lib/utils/image-url";
 
@@ -90,7 +90,7 @@ export const UserBookmarksPageContent: React.FC = () => {
                 <span
                   className={`px-1.5 py-0.5 rounded-md text-[8px] sm:text-[9px] font-black uppercase shadow-xs backdrop-blur-md ${getStatusStyles(comic.status)}`}
                 >
-                  {getVietnameseStatus(comic.status)}
+                  {t(comic.status === "completed" ? "status_completed" : "status_ongoing")}
                 </span>
               </div>
             </Link>

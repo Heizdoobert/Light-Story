@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { Sparkles, Eye } from 'lucide-react';
 import Image from 'next/image';
 import { useRecommendations } from '@/hooks/features/useRecommendations';
-import { getStatusStyles, getVietnameseStatus } from '@/lib/utils/status-styles';
+import { getStatusStyles } from '@/lib/utils/status-styles';
 import { ROUTES } from '@/lib/constants/routes';
 import { proxiedR2ImageUrl } from '@/services/comics/comicCms.service';
 import { useLanguage } from '@/context/LanguageContext';
@@ -53,7 +53,7 @@ export const RecommendedComics: React.FC<RecommendedComicsProps> = ({ comicId })
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
               />
               <span className={`absolute top-2 left-2 px-1.5 py-0.5 rounded text-[9px] font-black uppercase shadow-sm ${getStatusStyles(comic.status)}`}>
-                {getVietnameseStatus(comic.status)}
+                {t(comic.status === "completed" ? "status_completed" : "status_ongoing")}
               </span>
             </div>
 

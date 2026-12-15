@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
@@ -40,29 +40,25 @@ type AdminSidebarProps = {
 // Semantic grouping of admin navigation items
 const NAV_GROUPS: {
   id: "overview" | "content" | "system";
-  titleVi: string;
-  titleEn: string;
+  titleKey: string;
   itemIds: string[];
   icon: typeof LayoutDashboard;
 }[] = [
   {
     id: "overview",
-    titleVi: "Tổng quan",
-    titleEn: "Overview",
+    titleKey: "admin_group_overview",
     itemIds: ["dashboard", "analytics"],
     icon: LayoutDashboard,
   },
   {
     id: "content",
-    titleVi: "Quản lý nội dung",
-    titleEn: "Content Management",
+    titleKey: "admin_group_content",
     itemIds: ["comics", "chapters", "categories", "authors", "genres", "tags", "descriptions"],
     icon: FolderKanban,
   },
   {
     id: "system",
-    titleVi: "Hệ thống & Vận hành",
-    titleEn: "System & Ops",
+    titleKey: "admin_group_system",
     itemIds: ["users", "ads", "settings", "audit_logs", "profile"],
     icon: Sliders,
   },
@@ -74,6 +70,46 @@ export function AdminSidebar({ mobileOpen = false, onClose }: AdminSidebarProps)
   const { theme, toggleTheme } = useTheme();
   const { language, setLanguage, t } = useLanguage();
   const [control, setControl] = useState<SidebarControl>(DEFAULT_SIDEBAR_CONTROL);
+
+  const drawerRef = useRef<HTMLElement>(null);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
+  // Mobile drawer: focus trap + Escape + scroll lock (same pattern as ui/modal)
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    document.body.style.overflow = "hidden";
+    const focusablesSelector =
+      'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])';
+    drawerRef.current?.querySelector<HTMLElement>(focusablesSelector)?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onCloseRef.current?.();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const focusables = drawerRef.current?.querySelectorAll<HTMLElement>(focusablesSelector);
+      if (!focusables || focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = "unset";
+      window.removeEventListener("keydown", onKeyDown);
+      previouslyFocused?.focus();
+    };
+  }, [mobileOpen]);
 
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
@@ -128,7 +164,7 @@ export function AdminSidebar({ mobileOpen = false, onClose }: AdminSidebarProps)
                 LIGHT<span className="text-orange-500">STORY</span>
               </span>
               <span className="text-[9px] font-extrabold text-orange-500 uppercase tracking-wider mt-0.5">
-                ADMIN CONSOLE
+                {t("admin_console_label")}
               </span>
             </div>
           </Link>
@@ -137,6 +173,7 @@ export function AdminSidebar({ mobileOpen = false, onClose }: AdminSidebarProps)
               href={ROUTES.HOME}
               className="p-2 rounded-xl text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               title={t("admin_back_to_home")}
+              aria-label={t("admin_back_to_home")}
             >
               <Home size={16} />
             </Link>
@@ -144,7 +181,7 @@ export function AdminSidebar({ mobileOpen = false, onClose }: AdminSidebarProps)
               <button
                 onClick={onClose}
                 className="lg:hidden p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                aria-label="Đóng menu"
+                aria-label={t("admin_close_menu")}
               >
                 <X size={18} />
               </button>
@@ -153,7 +190,7 @@ export function AdminSidebar({ mobileOpen = false, onClose }: AdminSidebarProps)
         </div>
 
         {/* Grouped Navigation Links */}
-        <nav className="space-y-4 overflow-y-auto max-h-[calc(100vh-220px)] pr-1 custom-scrollbar">
+        <nav aria-label={t("admin_nav_label")} className="space-y-4 overflow-y-auto max-h-[calc(100vh-220px)] pr-1 custom-scrollbar">
           {NAV_GROUPS.map((group) => {
             const groupItems = visibleItems.filter((item) => group.itemIds.includes(item.id));
             if (groupItems.length === 0) return null;
@@ -161,7 +198,7 @@ export function AdminSidebar({ mobileOpen = false, onClose }: AdminSidebarProps)
             return (
               <div key={group.id} className="space-y-1">
                 <div className="px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
-                  <span>{language === "VI" ? group.titleVi : group.titleEn}</span>
+                  <span>{t(group.titleKey)}</span>
                 </div>
 
                 <div className="space-y-0.5">
@@ -208,16 +245,16 @@ export function AdminSidebar({ mobileOpen = false, onClose }: AdminSidebarProps)
           <motion.button
             {...bounceClick}
             onClick={toggleTheme}
-            aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
+            aria-label={theme === "light" ? t("admin_theme_to_dark") : t("admin_theme_to_light")}
             className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 hover:bg-orange-500 hover:text-white dark:hover:bg-primary dark:hover:text-white transition-all text-xs font-semibold cursor-pointer"
           >
             {theme === "light" ? <Moon size={14} /> : <Sun size={14} className="text-amber-400" />}
-            <span>{theme === "light" ? "Tối" : "Sáng"}</span>
+            <span>{theme === "light" ? t("admin_theme_dark_label") : t("admin_theme_light_label")}</span>
           </motion.button>
           <motion.button
             {...bounceClick}
             onClick={toggleLanguage}
-            aria-label="Toggle language"
+            aria-label={t("admin_toggle_language")}
             className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 hover:bg-orange-500 hover:text-white dark:hover:bg-primary dark:hover:text-white transition-all text-xs font-semibold cursor-pointer"
           >
             <Globe size={14} className="text-orange-500" />
@@ -231,7 +268,7 @@ export function AdminSidebar({ mobileOpen = false, onClose }: AdminSidebarProps)
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
             <div>
               <p className="font-bold text-slate-700 dark:text-slate-200 leading-tight">LightStory Admin</p>
-              <p className="text-[10px] text-slate-400">R2 & Supabase Active</p>
+              <p className="text-[10px] text-slate-400">{t("admin_status_active")}</p>
             </div>
           </div>
           <ShieldCheck size={15} className="text-emerald-500" />
@@ -259,6 +296,11 @@ export function AdminSidebar({ mobileOpen = false, onClose }: AdminSidebarProps)
               className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 lg:hidden"
             />
             <motion.aside
+              ref={drawerRef}
+              id="admin-mobile-nav"
+              role="dialog"
+              aria-modal="true"
+              aria-label={t("admin_mobile_nav_label")}
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}

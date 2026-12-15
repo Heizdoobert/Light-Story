@@ -6,9 +6,11 @@ import { AlignLeft, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAdminComics } from "@/hooks/features/use-admin-comics";
 import { updateComic } from "@/lib/actions/comic.actions";
+import { useLanguage } from "@/context/LanguageContext";
 
 export default function AdminDescriptionsPage() {
   const { comics, loading, search, setSearch } = useAdminComics();
+  const { t } = useLanguage();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
@@ -28,12 +30,12 @@ export default function AdminDescriptionsPage() {
     try {
       const res = await updateComic(selectedId, { description });
       if (res.success) {
-        toast.success("Lưu mô tả thành công");
+        toast.success(t("admin_descriptions_save_success"));
       } else {
-        toast.error(res.error || "Lưu mô tả thất bại");
+        toast.error(res.error || t("admin_descriptions_save_failed"));
       }
     } catch {
-      toast.error("Lưu mô tả thất bại");
+      toast.error(t("admin_descriptions_save_failed"));
     } finally {
       setSaving(false);
     }
@@ -45,10 +47,10 @@ export default function AdminDescriptionsPage() {
       <div>
         <h1 className="text-3xl font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
           <AlignLeft className="text-orange-500" size={28} />
-          Mô Tả Truyện
+          {t("admin_descriptions_title")}
         </h1>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Chọn truyện để chỉnh sửa mô tả chi tiết
+          {t("admin_descriptions_subtitle")}
         </p>
       </div>
 
@@ -56,8 +58,8 @@ export default function AdminDescriptionsPage() {
       <div className="relative">
         <input
           type="text"
-          placeholder="Tìm kiếm tên truyện..."
-          aria-label="Tìm kiếm truyện"
+          placeholder={t("admin_descriptions_search_placeholder")}
+          aria-label={t("admin_descriptions_search_label")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl pl-4 pr-4 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-orange-500"
@@ -69,12 +71,12 @@ export default function AdminDescriptionsPage() {
         <div className="w-full lg:w-1/2 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
           <div className="overflow-y-auto max-h-[600px]">
             <table className="w-full text-left text-xs">
-              <caption className="sr-only">Danh sách truyện</caption>
+              <caption className="sr-only">{t("admin_descriptions_list_caption")}</caption>
               <thead className="bg-white dark:bg-slate-950 text-slate-500 dark:text-slate-400 uppercase tracking-wider font-semibold border-b border-slate-200 dark:border-slate-800 sticky top-0">
                 <tr>
-                  <th className="p-4">Tên Truyện</th>
-                  <th className="p-4 hidden sm:table-cell">Tác Giả</th>
-                  <th className="p-4 hidden md:table-cell">Mô tả</th>
+                  <th className="p-4">{t("admin_descriptions_col_title")}</th>
+                  <th className="p-4 hidden sm:table-cell">{t("admin_descriptions_col_author")}</th>
+                  <th className="p-4 hidden md:table-cell">{t("admin_descriptions_col_description")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60">
@@ -86,7 +88,7 @@ export default function AdminDescriptionsPage() {
                       tabIndex={0}
                       onClick={() => handleSelect(comic.id)}
                       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleSelect(comic.id); } }}
-                      aria-label={`Chọn ${comic.title}`}
+                      aria-label={t("admin_descriptions_select_label").replace("{title}", comic.title)}
                       className={`cursor-pointer transition-colors ${
                         selectedId === comic.id
                           ? "bg-orange-500/10 border-l-2 border-l-orange-500"
@@ -103,7 +105,7 @@ export default function AdminDescriptionsPage() {
                         {comic.description ? (
                           <span className="text-slate-500 dark:text-slate-400">{comic.description.slice(0, 60)}...</span>
                         ) : (
-                          <span className="italic">Chưa có mô tả</span>
+                          <span className="italic">{t("admin_descriptions_no_description")}</span>
                         )}
                       </td>
                     </tr>
@@ -111,7 +113,7 @@ export default function AdminDescriptionsPage() {
                 ) : (
                   <tr>
                     <td colSpan={3} className="p-8 text-center text-slate-500 dark:text-slate-400">
-                      {loading ? "Đang tải..." : "Không tìm thấy truyện."}
+                      {loading ? t("admin_descriptions_loading") : t("admin_descriptions_not_found")}
                     </td>
                   </tr>
                 )}
@@ -127,19 +129,19 @@ export default function AdminDescriptionsPage() {
               <div>
                 <h2 className="text-lg font-bold text-slate-900 dark:text-white">{selected.title}</h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  {selected.author || "Chưa cập nhật tác giả"}
+                  {selected.author || t("admin_descriptions_author_not_updated")}
                 </p>
               </div>
               <div className="space-y-2">
                 <label htmlFor="comic-description" className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                  Mô tả nội dung
+                  {t("admin_descriptions_content_label")}
                 </label>
                 <textarea
                   id="comic-description"
                   rows={12}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Nhập mô tả chi tiết cho bộ truyện..."
+                  placeholder={t("admin_descriptions_placeholder")}
                   className="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500 resize-none"
                 />
               </div>
@@ -150,14 +152,14 @@ export default function AdminDescriptionsPage() {
                   className="gap-2 bg-orange-500 hover:bg-orange-600 font-bold"
                 >
                   <Save size={16} />
-                  {saving ? "Đang lưu..." : "Lưu Mô Tả"}
+                  {saving ? t("admin_descriptions_saving") : t("admin_descriptions_save")}
                 </Button>
               </div>
             </div>
           ) : (
             <div className="bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 flex items-center justify-center">
               <p className="text-slate-500 dark:text-slate-400 text-sm">
-                Chọn một truyện bên trái để chỉnh sửa mô tả
+                {t("admin_descriptions_select_prompt")}
               </p>
             </div>
           )}

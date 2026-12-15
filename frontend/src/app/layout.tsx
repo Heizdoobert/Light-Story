@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import "@fontsource-variable/plus-jakarta-sans";
 import "./globals.css";
+import { cookies } from "next/headers";
 import { Providers } from "./providers";
 import { getGatewayUrl } from "@/lib/utils/gateway-url";
 
@@ -60,14 +61,16 @@ try {
   // preconnect is optional; missing env must not crash the layout
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const jar = await cookies();
+  const initialLanguage = jar.get("lightstory-language")?.value === "EN" ? "EN" : "VI";
   return (
     <html
-      lang="vi"
+      lang={initialLanguage === "EN" ? "en" : "vi"}
       style={{ "--font-sans": '"Plus Jakarta Sans Variable"' } as React.CSSProperties}
       suppressHydrationWarning
     >
@@ -84,6 +87,17 @@ export default function RootLayout({
                     ? saved
                     : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
                   document.documentElement.classList.add(theme);
+                  const langSaved = localStorage.getItem('lightstory_language');
+                  if (langSaved === 'EN' || langSaved === 'VI') {
+                    document.documentElement.lang = langSaved.toLowerCase();
+                    document.documentElement.dataset.lang = langSaved;
+                  } else if (navigator.language && navigator.language.toLowerCase().startsWith('en')) {
+                    document.documentElement.lang = 'en';
+                    document.documentElement.dataset.lang = 'EN';
+                  } else {
+                    document.documentElement.lang = 'vi';
+                    document.documentElement.dataset.lang = 'VI';
+                  }
                 } catch (e) {
                   document.documentElement.classList.add('dark');
                 }
@@ -94,9 +108,7 @@ export default function RootLayout({
         {gatewayUrl ? <link rel="preconnect" href={gatewayUrl} /> : null}
       </head>
       <body className="min-h-screen flex flex-col antialiased">
-        <Providers>
-          <main className="flex-grow">{children}</main>
-        </Providers>
+        <Providers initialLanguage={initialLanguage}>{children}</Providers>
       </body>
     </html>
   );

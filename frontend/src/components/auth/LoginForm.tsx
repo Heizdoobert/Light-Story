@@ -7,7 +7,7 @@ import { LogIn, Mail, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { useUser } from "@/hooks/features/use-user";
 import { useLanguage } from "@/context/LanguageContext";
-import { signInPasswordSchema } from "@/lib/schemas/auth";
+import { signInSchema } from "@/lib/schemas/auth";
 import { ROUTES } from "@/lib/constants/routes";
 import {
   AuthField,
@@ -22,6 +22,7 @@ export function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
 
   useEffect(() => {
     if (!isLoading && user) {
@@ -35,23 +36,28 @@ export function LoginForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const result = signInSchema.safeParse({ email, password });
+    if (!result.success) {
+      const fieldErrors: { email?: string; password?: string } = {};
+      for (const issue of result.error.issues) {
+        const field = issue.path[0];
+        if (field === "email" || field === "password") {
+          fieldErrors[field] = t(issue.message);
+        }
+      }
+      setErrors(fieldErrors);
+      return;
+    }
     setIsSubmitting(true);
     try {
-      const pw = signInPasswordSchema.safeParse(password);
-      if (!pw.success) {
-        toast.error(pw.error.issues[0].message);
-        return;
-      }
       await signInWithPassword(email, password);
-      toast.success("Signed in successfully");
-      router.push(ROUTES.USER.DASHBOARD);
-      router.refresh();
+      toast.success(t("auth_signin_success"));
     } catch (err: unknown) {
       const message =
         err instanceof Error
           ? err.message
-          : "Authentication failed. Please check your credentials.";
-      toast.error(message || "Authentication failed. Please check your credentials.");
+          : t("auth_failed");
+      toast.error(message || t("auth_failed"));
     } finally {
       setIsSubmitting(false);
     }
@@ -62,7 +68,7 @@ export function LoginForm() {
     try {
       await signIn();
     } catch {
-      // ignored
+      toast.error(t("auth_oauth_failed"));
     } finally {
       setIsSubmitting(false);
     }
@@ -70,15 +76,15 @@ export function LoginForm() {
 
   const handleMagicLink = async () => {
     if (!email) {
-      toast.error("Please enter your email first");
+      toast.error(t("auth_email_required"));
       return;
     }
     setIsSubmitting(true);
     try {
       await signInWithEmail(email);
-      toast.success("Magic link sent. Please check your inbox.");
+      toast.success(t("auth_magic_link_sent"));
     } catch {
-      // ignored
+      toast.error(t("auth_oauth_failed"));
     } finally {
       setIsSubmitting(false);
     }
@@ -109,10 +115,12 @@ export function LoginForm() {
         type="email"
         id="login-email"
         name="email"
+        error={errors.email}
         autoComplete="email"
         value={email}
-        onChange={(e) => setEmail(e.target.value)}
+        onChange={(e) => { setEmail(e.target.value); if (errors.email) setErrors((prev) => ({ ...prev, email: undefined })); }}
         placeholder="you@example.com"
+        required
       />
       <AuthField
         label={t("auth_password")}
@@ -120,10 +128,12 @@ export function LoginForm() {
         type="password"
         id="login-password"
         name="password"
+        error={errors.password}
         autoComplete="current-password"
         value={password}
-        onChange={(e) => setPassword(e.target.value)}
+        onChange={(e) => { setPassword(e.target.value); if (errors.password) setErrors((prev) => ({ ...prev, password: undefined })); }}
         placeholder="••••••••"
+        required
       />
 
       <div className="relative">

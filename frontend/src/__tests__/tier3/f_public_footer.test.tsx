@@ -23,16 +23,16 @@ describe("PublicFooter Component", () => {
     mockRoute.pathname = "/";
   });
 
-  it("renders brand, about info, and status indicator", () => {
+  it("renders brand and about info without a fake status pill", () => {
     render(<PublicFooter />);
 
     // Brand
     expect(screen.getByText("Light")).toBeInTheDocument();
     expect(screen.getByText("Story")).toBeInTheDocument();
 
-    // About & status
+    // About — and no fake always-green "system status" pill
     expect(screen.getByText("footer_about")).toBeInTheDocument();
-    expect(screen.getByText("footer_system_status")).toBeInTheDocument();
+    expect(screen.queryByText("footer_system_status")).not.toBeInTheDocument();
   });
 
   it("renders navigation columns and community links", () => {
@@ -47,7 +47,7 @@ describe("PublicFooter Component", () => {
     const fanpageLink = screen.getByText("Fanpage").closest("a");
     expect(fanpageLink).toHaveAttribute("href", ROUTES.FANPAGE);
 
-    const groupLink = screen.getByText("Nhóm độc giả").closest("a");
+    const groupLink = screen.getByText("footer_group_link").closest("a");
     expect(groupLink).toHaveAttribute("href", ROUTES.GROUP);
   });
 

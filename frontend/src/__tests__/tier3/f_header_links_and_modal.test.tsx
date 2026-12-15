@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({ push: vi.fn() }));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: state.push }),
+  usePathname: () => "/",
 }));
 
 vi.mock('@/context/AuthContext', () => ({

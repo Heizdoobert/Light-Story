@@ -47,7 +47,6 @@ vi.mock('@/context/LanguageContext', () => ({
 
 vi.mock('@/lib/utils/status-styles', () => ({
   getStatusStyles: () => 'bg-green-100 text-green-700',
-  getVietnameseStatus: () => 'Published',
 }));
 
 vi.mock('@/lib/utils/image-url', () => ({

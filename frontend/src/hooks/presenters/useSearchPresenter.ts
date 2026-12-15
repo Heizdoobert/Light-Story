@@ -6,7 +6,6 @@ import { fetchStoriesPage } from "@/services/comics/story.service";
 import { ComicContext as Comic } from "@/services/comics/comic.service";
 import { toast } from "sonner";
 import { useLanguage } from "@/context/LanguageContext";
-import { getVietnameseStatus } from "@/lib/utils/status-styles";
 import { applyComicCoverFallback } from "@/lib/utils/image-url";
 import { searchClient, type SearchPageResult, type StoryItem } from "@/sdk/gateway";
 
@@ -14,7 +13,7 @@ export function useSearchPresenter(
   initialCategory?: string,
   initialData?: SearchPageResult<StoryItem> | null,
 ) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const searchParams = useSearchParams();
   const keyword = searchParams.get("keyword") || "";
 
@@ -94,6 +93,7 @@ export function useSearchPresenter(
   }, [showFilter]);
 
   return {
+    language,
     t,
     keyword,
     category,
@@ -106,6 +106,5 @@ export function useSearchPresenter(
     showFilter,
     setShowFilter,
     applyComicCoverFallback,
-    getVietnameseStatus,
   };
 }

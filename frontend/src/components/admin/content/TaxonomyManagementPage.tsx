@@ -4,24 +4,27 @@ import { Layers, Tag, Plus, Edit, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAdminTaxonomy, type TaxonomyEntity } from "@/hooks/features/use-admin-taxonomy";
 import { Modal } from "@/components/ui/modal";
+import { useLanguage } from "@/context/LanguageContext";
 
-const META: Record<TaxonomyEntity, { title: string; description: string; addLabel: string; itemLabel: string }> = {
+const META: Record<TaxonomyEntity, { titleKey: string; descriptionKey: string; addLabelKey: string; itemKey: string }> = {
   genre: {
-    title: "Quản Lý Genres",
-    description: "Danh mục genres phân loại nội dung truyện",
-    addLabel: "Thêm Genre",
-    itemLabel: "Genre",
+    titleKey: "admin_taxonomy_genres_title",
+    descriptionKey: "admin_taxonomy_genres_description",
+    addLabelKey: "admin_taxonomy_genres_add",
+    itemKey: "admin_taxonomy_genres_item",
   },
   tag: {
-    title: "Quản Lý Thẻ Tag",
-    description: "Danh mục thẻ tag gắn cho nội dung truyện",
-    addLabel: "Thêm Tag",
-    itemLabel: "Tag",
+    titleKey: "admin_taxonomy_tags_title",
+    descriptionKey: "admin_taxonomy_tags_description",
+    addLabelKey: "admin_taxonomy_tags_add",
+    itemKey: "admin_taxonomy_tags_item",
   },
 };
 
 export function TaxonomyManagementPage({ entity }: { entity: TaxonomyEntity }) {
   const meta = META[entity];
+  const { t } = useLanguage();
+  const itemLabel = t(meta.itemKey);
   const Icon = entity === "genre" ? Layers : Tag;
   const {
     items,
@@ -46,12 +49,12 @@ export function TaxonomyManagementPage({ entity }: { entity: TaxonomyEntity }) {
         <div>
           <h1 className="text-3xl font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
             <Icon className="text-orange-500" size={28} />
-            {meta.title}
+            {t(meta.titleKey)}
           </h1>
-          <p className="text-sm text-slate-500 mt-1">{meta.description}</p>
+          <p className="text-sm text-slate-500 mt-1">{t(meta.descriptionKey)}</p>
         </div>
         <Button onClick={openCreateModal} className="gap-2 bg-orange-500 hover:bg-orange-600 font-bold shrink-0">
-          <Plus size={18} /> {meta.addLabel}
+          <Plus size={18} /> {t(meta.addLabelKey)}
         </Button>
       </div>
 
@@ -61,9 +64,9 @@ export function TaxonomyManagementPage({ entity }: { entity: TaxonomyEntity }) {
             <thead className="bg-slate-950 text-slate-400 uppercase tracking-wider font-semibold border-b border-slate-800">
               <tr>
                 <th className="p-4">STT</th>
-                <th className="p-4">Tên {meta.itemLabel}</th>
-                <th className="p-4">Mô Tả</th>
-                <th className="p-4 text-right">Thao Tác</th>
+                <th className="p-4">{t("admin_taxonomy_col_name").replace("{item}", itemLabel)}</th>
+                <th className="p-4">{t("admin_taxonomy_col_description")}</th>
+                <th className="p-4 text-right">{t("admin_taxonomy_col_actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
@@ -88,7 +91,7 @@ export function TaxonomyManagementPage({ entity }: { entity: TaxonomyEntity }) {
               ) : (
                 <tr>
                   <td colSpan={4} className="p-8 text-center text-slate-500">
-                    {loading ? "Đang tải..." : `Chưa có ${meta.itemLabel.toLowerCase()} nào.`}
+                    {loading ? t("admin_taxonomy_loading") : t("admin_taxonomy_empty").replace("{item}", itemLabel.toLowerCase())}
                   </td>
                 </tr>
               )}
@@ -101,12 +104,12 @@ export function TaxonomyManagementPage({ entity }: { entity: TaxonomyEntity }) {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         variant="dark"
-        title={editingItem ? `Sửa ${meta.itemLabel}` : `Thêm ${meta.itemLabel} Mới`}
+        title={editingItem ? t("admin_taxonomy_modal_edit").replace("{item}", itemLabel) : t("admin_taxonomy_modal_create").replace("{item}", itemLabel)}
       >
         <form onSubmit={handleSave} className="space-y-4">
               <div>
                 <label htmlFor={`${entity}-name`} className="block text-xs font-semibold text-slate-300 mb-1">
-                  Tên {meta.itemLabel} *
+                  {t("admin_taxonomy_name_label").replace("{item}", itemLabel)}
                 </label>
                 <input
                   id={`${entity}-name`}
@@ -114,31 +117,31 @@ export function TaxonomyManagementPage({ entity }: { entity: TaxonomyEntity }) {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder={`Nhập tên ${meta.itemLabel.toLowerCase()}...`}
+                  placeholder={t("admin_taxonomy_name_placeholder").replace("{item}", itemLabel.toLowerCase())}
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-orange-500"
                 />
               </div>
 
               <div>
                 <label htmlFor={`${entity}-description`} className="block text-xs font-semibold text-slate-300 mb-1">
-                  Mô Tả
+                  {t("admin_taxonomy_description_label")}
                 </label>
                 <textarea
                   id={`${entity}-description`}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   rows={3}
-                  placeholder="Mô tả ngắn (tùy chọn)..."
+                  placeholder={t("admin_taxonomy_description_placeholder")}
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-orange-500 resize-none"
                 />
               </div>
 
               <div className="flex justify-end gap-3 pt-2">
                 <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
-                  Hủy
+                  {t("admin_taxonomy_cancel")}
                 </Button>
                 <Button type="submit" disabled={submitting} className="bg-orange-500 hover:bg-orange-600">
-                  {submitting ? "Đang lưu..." : "Lưu"}
+                  {submitting ? t("admin_taxonomy_saving") : t("admin_taxonomy_save")}
                 </Button>
               </div>
             </form>

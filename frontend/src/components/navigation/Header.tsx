@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useRef } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import {
   LogIn,
@@ -55,14 +55,8 @@ type HeaderProps = {
 
 export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
   const router = useRouter();
-  const [pathname, setPathname] = useState<string>("/");
+  const pathname = usePathname() ?? "/";
   const { user, profile, signOut, role } = useAuth();
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      setPathname(window.location.pathname);
-    }
-  }, []);
   const { language, setLanguage, t } = useLanguage();
   const { theme, toggleTheme } = useTheme();
   const [categories, setCategories] = useState<Category[]>([]);
@@ -81,6 +75,8 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
   const categoryDropdownRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const moreMenuRef = useRef<HTMLDivElement>(null);
+  const mobileDrawerRef = useRef<HTMLDivElement>(null);
+  const categorySheetRef = useRef<HTMLDivElement>(null);
 
   const filteredCategories = categories.filter((c) =>
     c.name.toLowerCase().includes(categoryFilter.toLowerCase().trim()),
@@ -194,17 +190,93 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
 
   // Escape closes the mobile drawer and menus
   useEffect(() => {
-    if (!showMobileMenu && !isMoreMenuOpen && !showCategoryDropdown) return;
+    if (!showMobileMenu && !isMoreMenuOpen && !showCategoryDropdown && !isUserMenuOpen && !showResults) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setShowMobileMenu(false);
         setIsMoreMenuOpen(false);
         setShowCategoryDropdown(false);
+        setIsUserMenuOpen(false);
+        setShowResults(false);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [showMobileMenu, isMoreMenuOpen, showCategoryDropdown]);
+  }, [showMobileMenu, isMoreMenuOpen, showCategoryDropdown, isUserMenuOpen, showResults]);
+
+  // Mobile drawer focus trap (mirrors ui/modal.tsx pattern)
+  useEffect(() => {
+    if (!showMobileMenu) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const panel = mobileDrawerRef.current;
+    const focusables = panel?.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
+    );
+    focusables?.[0]?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      const items = panel?.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
+      );
+      if (!items || items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      previouslyFocused?.focus();
+    };
+  }, [showMobileMenu]);
+
+  // Category sheet focus trap (mirrors ui/modal.tsx pattern)
+  useEffect(() => {
+    if (!showCategoryDropdown) return;
+    const panel = categorySheetRef.current;
+    if (!panel || getComputedStyle(panel).display === "none") return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    panel.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
+    )[0]?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      const items = panel.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
+      );
+      if (!items || items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      previouslyFocused?.focus();
+    };
+  }, [showCategoryDropdown]);
+
+  // Close transient UI on pathname change
+  useEffect(() => {
+    setShowMobileMenu(false);
+    setIsUserMenuOpen(false);
+    setIsMoreMenuOpen(false);
+    setShowResults(false);
+    setShowCategoryDropdown(false);
+    setQuickSearchOpen(false);
+  }, [pathname]);
 
   const bounceClick = {
     whileTap: { scale: 0.94 },
@@ -228,7 +300,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
   return (
     <header className="sticky top-0 z-50 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md text-slate-800 dark:text-slate-100 shadow-sm border-b border-slate-200/80 dark:border-slate-800/80 transition-colors">
       {/* Top Header Bar */}
-      <nav className="px-4 sm:px-6 lg:px-12 py-3 sm:py-3.5 lg:py-4 flex items-center justify-between gap-3 sm:gap-4 min-h-[64px] sm:min-h-[72px]">
+      <nav aria-label={t("nav_primary_label")} className="px-4 sm:px-6 lg:px-12 py-3 sm:py-3.5 lg:py-4 flex items-center justify-between gap-3 sm:gap-4 min-h-[64px] sm:min-h-[72px]">
         {/* Brand & Mobile Hamburger */}
         <div className="flex items-center gap-3 sm:gap-4 min-w-0 sm:shrink-0">
           <motion.button
@@ -304,7 +376,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                     searchInputRef.current?.focus();
                   }}
                   className="absolute right-14 p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                  aria-label="Xóa từ khóa"
+                  aria-label={t("filter_clear_search")}
                 >
                   <X size={16} />
                 </button>
@@ -333,8 +405,8 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                 className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl z-50 overflow-hidden"
               >
                 <div className="px-4 py-2 bg-slate-50 dark:bg-slate-950/80 border-b border-slate-100 dark:border-slate-800 text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center justify-between">
-                  <span>{language === "VI" ? "Gợi ý truyện" : "Suggested Comics"}</span>
-                  <span className="text-[10px] text-orange-500 font-bold">{searchResults.length} kết quả</span>
+                  <span>{t("header_suggested_comics")}</span>
+                  <span className="text-[10px] text-orange-500 font-bold">{t("header_results_count").replace("{count}", String(searchResults.length))}</span>
                 </div>
 
                 {isSearching && searchResults.length === 0 ? (
@@ -387,7 +459,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                       onClick={() => setShowResults(false)}
                       className="block p-3 text-center text-xs font-bold text-orange-500 dark:text-orange-400 bg-slate-50 dark:bg-slate-950/80 hover:bg-orange-500 hover:text-white transition-all"
                     >
-                      {language === "VI" ? `Xem tất cả kết quả cho "${searchKeyword}" »` : `See all results for "${searchKeyword}" »`}
+                      {t("header_see_all_results").replace("{keyword}", searchKeyword)}
                     </Link>
                   </div>
                 )}
@@ -402,17 +474,9 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
           <motion.button
             {...bounceClick}
             onClick={toggleTheme}
-            aria-label={theme === "light" ? "Switch to dark mode" : "Chuyển sang chế độ sáng"}
+            aria-label={theme === "light" ? t("header_switch_to_dark") : t("header_switch_to_light")}
             className="min-w-[46px] min-h-[46px] flex items-center justify-center rounded-xl bg-slate-100/90 dark:bg-slate-900/90 text-slate-600 dark:text-slate-200 hover:bg-orange-500 hover:text-white dark:hover:bg-primary dark:hover:text-white transition-all shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
-            title={
-              theme === "light"
-                ? language === "VI"
-                  ? "Chuyển sang Chế độ Tối"
-                  : "Switch to Dark Mode"
-                : language === "VI"
-                ? "Chuyển sang Chế độ Sáng"
-                : "Switch to Light Mode"
-            }
+            title={theme === "light" ? t("header_switch_to_dark") : t("header_switch_to_light")}
           >
             {theme === "light" ? <Moon size={18} className="text-slate-700" /> : <Sun size={18} className="text-amber-400" />}
           </motion.button>
@@ -423,7 +487,6 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
               {...bounceClick}
               onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
               aria-label={t("header_more_menu")}
-              aria-haspopup="menu"
               aria-expanded={isMoreMenuOpen}
               className="min-w-[46px] min-h-[46px] flex items-center justify-center rounded-xl bg-slate-100/90 dark:bg-slate-900/90 text-slate-600 dark:text-slate-200 hover:bg-orange-500 hover:text-white transition-all shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
             >
@@ -461,7 +524,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                       className="w-full text-left px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
                     >
                       <User size={16} className="text-slate-400" />
-                      <span>{language === "VI" ? "Hồ sơ cá nhân" : "User Profile"}</span>
+                      <span>{t("header_my_profile")}</span>
                     </Link>
                   ) : (
                     <button
@@ -486,8 +549,9 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
             <motion.button
               {...bounceClick}
               onClick={toggleLanguage}
+              aria-label={language === "VI" ? t("header_switch_to_english") : t("header_switch_to_vietnamese")}
               className="flex items-center gap-2 min-h-[46px] px-4 py-2 rounded-xl bg-slate-100/90 dark:bg-slate-900/90 text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-orange-500 hover:text-white dark:hover:bg-primary dark:hover:text-white transition-all shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
-              title={language === "VI" ? "Switch to English (EN)" : "Chuyển sang Tiếng Việt (VI)"}
+              title={language === "VI" ? t("header_switch_to_english") : t("header_switch_to_vietnamese")}
             >
               <Globe size={16} className="text-orange-500" />
               <span>{language}</span>
@@ -521,8 +585,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                   <div className="relative" ref={userMenuRef}>
                     <button
                       onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                      aria-label="Menu tài khoản"
-                      aria-haspopup="menu"
+                      aria-label={t("header_account_menu")}
                       aria-expanded={isUserMenuOpen}
                       className="relative focus:outline-none focus:ring-2 focus:ring-orange-500 rounded-full overflow-hidden shadow-sm cursor-pointer hover:ring-2 hover:ring-orange-400 transition-all"
                     >
@@ -574,7 +637,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                             className="w-full text-left px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
                           >
                             <User size={15} className="text-slate-400" />
-                            <span>{language === "VI" ? "Hồ sơ cá nhân" : "User Profile"}</span>
+                            <span>{t("header_my_profile")}</span>
                           </Link>
 
                           <Link
@@ -614,6 +677,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
               <motion.button
                 {...bounceClick}
                 onClick={() => (onLoginClick ? onLoginClick() : router.push(ROUTES.LOGIN))}
+                aria-label={t("login")}
                 className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white rounded-xl font-bold text-sm shadow-sm shadow-orange-500/25 transition-all cursor-pointer min-h-[46px]"
               >
                 <LogIn size={18} />
@@ -633,6 +697,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
           {/* Trang chủ */}
           <Link
             href="/"
+            aria-current={isNavActive("/") && pathname === "/" ? "page" : undefined}
             className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shrink-0 ${
               isNavActive("/") && pathname === "/"
                 ? "bg-orange-500 text-white shadow-xs font-bold"
@@ -667,6 +732,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
           {/* DANH SÁCH THỂ LOẠI */}
           <Link
             href={ROUTES.GENRES}
+            aria-current={isNavActive(ROUTES.GENRES) ? "page" : undefined}
             className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shrink-0 ${
               isNavActive(ROUTES.GENRES)
                 ? "bg-orange-500 text-white shadow-xs font-bold"
@@ -693,6 +759,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
           {/* TÌM TRUYỆN */}
           <Link
             href={ROUTES.SEARCH}
+            aria-current={isNavActive(ROUTES.SEARCH) ? "page" : undefined}
             className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shrink-0 ${
               isNavActive(ROUTES.SEARCH)
                 ? "bg-orange-500 text-white shadow-xs font-bold"
@@ -706,6 +773,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
           {/* THEO DÕI */}
           <Link
             href={ROUTES.USER.FAVORITES}
+            aria-current={isNavActive(ROUTES.USER.FAVORITES) ? "page" : undefined}
             className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shrink-0 ${
               isNavActive(ROUTES.USER.FAVORITES)
                 ? "bg-orange-500 text-white shadow-xs font-bold"
@@ -719,6 +787,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
           {/* HỒ SƠ */}
           <Link
             href={ROUTES.USER.PROFILE}
+            aria-current={isNavActive(ROUTES.USER.PROFILE) ? "page" : undefined}
             className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shrink-0 ${
               isNavActive(ROUTES.USER.PROFILE)
                 ? "bg-orange-500 text-white shadow-xs font-bold"
@@ -726,12 +795,13 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
             }`}
           >
             <User size={17} />
-            <span>{language === "VI" ? "HỒ SƠ" : "PROFILE"}</span>
+            <span>{t("header_profile_upper")}</span>
           </Link>
 
           {/* GROUP */}
           <Link
             href={ROUTES.GROUP}
+            aria-current={isNavActive(ROUTES.GROUP) ? "page" : undefined}
             className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shrink-0 ${
               isNavActive(ROUTES.GROUP)
                 ? "bg-orange-500 text-white shadow-xs font-bold"
@@ -745,6 +815,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
           {/* FANPAGE */}
           <Link
             href={ROUTES.FANPAGE}
+            aria-current={isNavActive(ROUTES.FANPAGE) ? "page" : undefined}
             className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shrink-0 ${
               isNavActive(ROUTES.FANPAGE)
                 ? "bg-orange-500 text-white shadow-xs font-bold"
@@ -771,6 +842,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                 className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[80]"
               />
               <motion.div
+                ref={mobileDrawerRef}
                 initial={{ x: "-100%" }}
                 animate={{ x: 0 }}
                 exit={{ x: "-100%" }}
@@ -845,9 +917,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                   ) : (
                     <div className="p-4 rounded-2xl bg-gradient-to-br from-orange-500/10 via-amber-500/5 to-transparent border border-orange-500/20 text-center space-y-2.5">
                       <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">
-                        {language === "VI"
-                          ? "Đăng nhập để theo dõi truyện và lưu lịch sử đọc"
-                          : "Sign in to bookmark comics and sync reading history"}
+                        {t("header_signin_prompt")}
                       </p>
                       <button
                         onClick={() => {
@@ -867,7 +937,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                   {/* Mobile Navigation Links */}
                   <div className="space-y-1">
                     <div className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider px-3 mb-1">
-                      {language === "VI" ? "Điều hướng" : "Navigation"}
+                      {t("header_navigation_drawer")}
                     </div>
                     <Link
                       href={ROUTES.HOME}
@@ -915,7 +985,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                       className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 font-semibold text-xs text-slate-700 dark:text-slate-200 transition-colors"
                     >
                       <User size={18} className="text-indigo-500" />
-                      <span>{language === "VI" ? "Hồ Sơ" : "Profile"}</span>
+                      <span>{t("header_profile_title")}</span>
                     </Link>
                     {isStaffRole(role) && (
                       <Link
@@ -953,6 +1023,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                 <div className="p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50 flex gap-2 shrink-0 pb-safe">
                   <button
                     onClick={toggleLanguage}
+                    aria-label={language === "VI" ? t("header_switch_to_english") : t("header_switch_to_vietnamese")}
                     className="flex-1 flex items-center justify-center gap-2 p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-orange-500 hover:text-white transition-all cursor-pointer"
                   >
                     <Globe size={14} className="text-orange-500" />
@@ -960,6 +1031,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                   </button>
                   <button
                     onClick={toggleTheme}
+                    aria-label={theme === "light" ? t("header_switch_to_dark") : t("header_switch_to_light")}
                     className="flex-1 flex items-center justify-center gap-2 p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-orange-500 hover:text-white transition-all cursor-pointer"
                   >
                     {theme === "light" ? <Moon size={14} /> : <Sun size={14} className="text-amber-400" />}
@@ -989,10 +1061,14 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
 
               {/* Mobile Full-Height Bottom Sheet (< sm) */}
               <motion.div
+                ref={categorySheetRef}
                 initial={{ y: "100%" }}
                 animate={{ y: 0 }}
                 exit={{ y: "100%" }}
                 transition={{ type: "spring", damping: 28, stiffness: 260 }}
+                role="dialog"
+                aria-modal="true"
+                aria-label={t("category_list_title")}
                 className="fixed inset-x-0 bottom-0 z-[95] h-[88dvh] max-h-[92dvh] bg-white dark:bg-slate-900 rounded-t-3xl shadow-2xl flex flex-col overflow-hidden sm:hidden border-t border-slate-200 dark:border-slate-800 overscroll-contain"
               >
                 {/* Drag Handle & Header */}
@@ -1012,7 +1088,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                         setCategoryFilter("");
                       }}
                       className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-rose-500 cursor-pointer"
-                      aria-label="Đóng danh mục"
+                      aria-label={t("header_close_categories")}
                     >
                       <X size={18} />
                     </button>
@@ -1025,12 +1101,13 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                       type="text"
                       value={categoryFilter}
                       onChange={(e) => setCategoryFilter(e.target.value)}
-                      placeholder={language === "VI" ? "Tìm kiếm thể loại..." : "Filter categories..."}
+                      placeholder={t("header_filter_categories_placeholder")}
                       className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/60"
                     />
                     {categoryFilter && (
                       <button
                         type="button"
+                        aria-label={t("header_clear_category")}
                         onClick={() => setCategoryFilter("")}
                         className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400"
                       >
@@ -1075,7 +1152,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                     <span className="font-extrabold text-sm text-slate-900 dark:text-white tracking-tight">
                       {t("category_list_title")}
                     </span>
-                    <span className="text-[11px] text-slate-400 font-medium">({filteredCategories.length} thể loại)</span>
+                    <span className="text-[11px] text-slate-400 font-medium">{t("header_categories_count").replace("{count}", String(filteredCategories.length))}</span>
                   </div>
 
                   {/* Filter input on Desktop */}
@@ -1085,7 +1162,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                       type="text"
                       value={categoryFilter}
                       onChange={(e) => setCategoryFilter(e.target.value)}
-                      placeholder={language === "VI" ? "Tìm nhanh thể loại..." : "Search categories..."}
+                      placeholder={t("header_quick_search_categories_placeholder")}
                       className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/60"
                     />
                     {categoryFilter && (

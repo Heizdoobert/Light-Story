@@ -131,7 +131,7 @@ export const QuickSearchModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     onChange={(e) => setKeyword(e.target.value)}
                     placeholder={t("quick_search_placeholder")}
                     aria-label={t("quick_search_placeholder")}
-                    className="w-full pl-12 pr-12 py-4 text-base font-semibold bg-transparent text-slate-800 dark:text-white focus:outline-none"
+                    className="w-full pl-12 pr-12 py-4 text-base font-semibold bg-transparent text-slate-800 dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-500"
                   />
                   <button
                     type="button"
@@ -146,7 +146,7 @@ export const QuickSearchModal: React.FC<Props> = ({ isOpen, onClose }) => {
 
               <div className="border-t border-slate-100 dark:border-slate-800 max-h-[50vh] overflow-y-auto">
                 {loading ? (
-                  <div className="p-6 text-center text-sm text-slate-400 flex items-center justify-center gap-2">
+                  <div role="status" className="p-6 text-center text-sm text-slate-400 flex items-center justify-center gap-2">
                     <Loader2 size={16} className="animate-spin text-orange-500" aria-hidden="true" />
                     <span>{t("searching")}</span>
                   </div>
@@ -155,12 +155,11 @@ export const QuickSearchModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     {keyword.trim() ? t("quick_search_no_results") : t("quick_search_placeholder")}
                   </div>
                 ) : (
-                  <div className="divide-y divide-slate-100 dark:divide-slate-800" role="listbox" aria-label={t("quick_search_title")}>
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800">
                     {results.map((comic) => (
                       <button
+                        type="button"
                         key={comic.id}
-                        role="option"
-                        aria-selected={false}
                         onClick={() => {
                           router.push(ROUTES.COMIC_DETAIL(comic.id));
                           onClose();

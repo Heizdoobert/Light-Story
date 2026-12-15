@@ -40,7 +40,7 @@ describe('F12 Analytics Infrastructure & Production Gateway', () => {
     expect(hook).toContain('setError');
     
     // UI displays error and handles empty state
-    expect(ui).toContain('Lỗi tải dữ liệu');
+    expect(ui).toContain('admin_analytics_error_title');
     expect(ui).toContain('error && !data');
   });
 

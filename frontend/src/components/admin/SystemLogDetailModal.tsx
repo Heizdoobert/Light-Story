@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { X, Copy, Check, Terminal, AlertTriangle, AlertCircle, Info } from 'lucide-react';
 import type { LogEntry } from '@/sdk/logger/types';
 import { useLanguage } from '@/context/LanguageContext';
@@ -11,8 +11,48 @@ export interface SystemLogDetailModalProps {
 }
 
 export function SystemLogDetailModal({ log, onClose }: SystemLogDetailModalProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [copied, setCopied] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
+  useEffect(() => {
+    if (!log) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    document.body.style.overflow = 'hidden';
+    closeRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onCloseRef.current();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const focusables = panelRef.current?.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
+      );
+      if (!focusables || focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = 'unset';
+      window.removeEventListener('keydown', onKeyDown);
+      previouslyFocused?.focus();
+    };
+  }, [log]);
 
   if (!log) return null;
 
@@ -62,6 +102,7 @@ export function SystemLogDetailModal({ log, onClose }: SystemLogDetailModalProps
 
   return (
     <div
+      ref={panelRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="system-log-modal-title"
@@ -80,8 +121,10 @@ export function SystemLogDetailModal({ log, onClose }: SystemLogDetailModalProps
             </span>
           </div>
           <button
+            ref={closeRef}
+            type="button"
             onClick={onClose}
-            aria-label="Close modal"
+            aria-label={t('modal_close')}
             className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
           >
             <X size={18} />
@@ -105,11 +148,11 @@ export function SystemLogDetailModal({ log, onClose }: SystemLogDetailModalProps
             <div className="p-3 bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 rounded-xl">
               <span className="text-slate-500 block mb-0.5">{t('log_col_time')}</span>
               <span className="font-mono text-slate-800 dark:text-slate-200">
-                {log.created_at ? new Date(log.created_at).toLocaleString() : '—'}
+                {log.created_at ? new Date(log.created_at).toLocaleString(language.toLowerCase()) : '—'}
               </span>
             </div>
             <div className="p-3 bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 rounded-xl">
-              <span className="text-slate-500 block mb-0.5">Request ID</span>
+              <span className="text-slate-500 block mb-0.5">{t('log_request_id')}</span>
               <span className="font-mono text-slate-800 dark:text-slate-200">
                 {log.request_id || '—'}
               </span>

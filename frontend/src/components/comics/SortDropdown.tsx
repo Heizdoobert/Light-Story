@@ -1,6 +1,11 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import {
+  useState,
+  useRef,
+  useEffect,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { ArrowUpDown, ChevronDown, Check } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
@@ -21,7 +26,10 @@ export const SortDropdown = () => {
 
   // State quản lý việc đóng/mở menu
   const [isOpen, setIsOpen] = useState(false);
+  const [pendingFocus, setPendingFocus] = useState<number | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const optionRefs = useRef<Array<HTMLDivElement | null>>([]);
 
   const currentSort = searchParams.get("sort") || "newest";
   const currentLabel =
@@ -38,8 +46,9 @@ export const SortDropdown = () => {
       }
     };
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && isOpen) {
         setIsOpen(false);
+        triggerRef.current?.focus();
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -48,13 +57,66 @@ export const SortDropdown = () => {
       document.removeEventListener("mousedown", handleClickOutside);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, []);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (isOpen && pendingFocus !== null) {
+      optionRefs.current[pendingFocus]?.focus();
+      setPendingFocus(null);
+    }
+  }, [isOpen, pendingFocus]);
 
   const handleSortChange = (newSort: string) => {
     const params = new URLSearchParams(searchParams.toString());
     params.set("sort", newSort);
     router.push(`${pathname}?${params.toString()}`);
     setIsOpen(false); // Đóng menu sau khi chọn
+    triggerRef.current?.focus();
+  };
+
+  const focusOption = (index: number) => {
+    optionRefs.current[index]?.focus();
+  };
+
+  const handleListboxKeyDown = (event: ReactKeyboardEvent) => {
+    const activeIndex = optionRefs.current.indexOf(
+      document.activeElement as HTMLDivElement,
+    );
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const direction = event.key === "ArrowDown" ? 1 : -1;
+      if (!isOpen) {
+        const selectedIndex = SORT_OPTIONS.findIndex(
+          (option) => option.value === currentSort,
+        );
+        setIsOpen(true);
+        setPendingFocus(selectedIndex >= 0 ? selectedIndex : 0);
+        return;
+      }
+      const nextIndex =
+        activeIndex < 0
+          ? SORT_OPTIONS.findIndex((option) => option.value === currentSort)
+          : Math.min(
+              Math.max(activeIndex + direction, 0),
+              SORT_OPTIONS.length - 1,
+            );
+      focusOption(nextIndex >= 0 ? nextIndex : 0);
+    } else if (event.key === "Home" && isOpen) {
+      event.preventDefault();
+      focusOption(0);
+    } else if (event.key === "End" && isOpen) {
+      event.preventDefault();
+      focusOption(SORT_OPTIONS.length - 1);
+    } else if (
+      (event.key === "Enter" || event.key === " ") &&
+      isOpen &&
+      activeIndex >= 0
+    ) {
+      event.preventDefault();
+      handleSortChange(SORT_OPTIONS[activeIndex].value);
+    } else if (event.key === "Tab" && isOpen) {
+      setIsOpen(false);
+    }
   };
 
   return (
@@ -65,9 +127,10 @@ export const SortDropdown = () => {
       </span>
 
       {/* Khu vực Dropdown Custom */}
-      <div className="relative" ref={dropdownRef}>
+      <div className="relative" ref={dropdownRef} onKeyDown={handleListboxKeyDown}>
         {/* 1. NÚT BẤM */}
         <button
+          ref={triggerRef}
           onClick={() => setIsOpen(!isOpen)}
           aria-haspopup="listbox"
           aria-expanded={isOpen}
@@ -99,15 +162,19 @@ export const SortDropdown = () => {
               className="absolute right-0 mt-2 w-full min-w-[160px] sm:min-w-[180px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl z-50 overflow-hidden p-1.5"
             >
               <div className="flex flex-col py-1.5" role="presentation">
-                {SORT_OPTIONS.map((option) => {
+                {SORT_OPTIONS.map((option, index) => {
                   const isSelected = currentSort === option.value;
                   return (
-                    <button
+                    <div
                       key={option.value}
+                      ref={(element) => {
+                        optionRefs.current[index] = element;
+                      }}
                       role="option"
                       aria-selected={isSelected}
+                      tabIndex={-1}
                       onClick={() => handleSortChange(option.value)}
-                      className={`flex items-center justify-between px-3 py-2.5 text-sm font-medium text-left transition-colors rounded-xl focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
+                      className={`flex items-center justify-between px-3 py-2.5 text-sm font-medium text-left transition-colors rounded-xl cursor-pointer focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
                         isSelected
                           ? "bg-primary/10 text-primary dark:bg-primary/20"
                           : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
@@ -117,7 +184,7 @@ export const SortDropdown = () => {
                       {isSelected && (
                         <Check size={16} className="text-primary" aria-hidden="true" />
                       )}
-                    </button>
+                    </div>
                   );
                 })}
               </div>

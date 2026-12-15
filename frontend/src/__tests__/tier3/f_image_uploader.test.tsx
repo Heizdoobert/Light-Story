@@ -40,6 +40,17 @@ vi.mock("@/lib/utils/image-url", () => ({
   getR2ImageUrl: (url: string) => `https://cdn.lightstory.test/${url}`,
 }));
 
+vi.mock("@/context/LanguageContext", async () => {
+  const { TRANSLATIONS } = await import("@/lib/i18n/translations");
+  return {
+    useLanguage: () => ({
+      t: (key: string) => TRANSLATIONS.VI[key] ?? key,
+      language: "VI",
+      setLanguage: () => {},
+    }),
+  };
+});
+
 describe("ImageUploader TDD Suite", () => {
   beforeEach(() => {
     vi.clearAllMocks();

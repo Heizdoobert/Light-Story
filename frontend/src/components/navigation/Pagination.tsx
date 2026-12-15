@@ -8,6 +8,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
 } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface PaginationProps {
   currentPage: number;
@@ -21,6 +22,7 @@ export const Pagination: React.FC<PaginationProps> = ({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { t } = useLanguage();
 
   // Nếu chỉ có 1 trang hoặc không có trang nào thì ẩn luôn thanh phân trang
   if (totalPages <= 1) return null;
@@ -52,28 +54,27 @@ export const Pagination: React.FC<PaginationProps> = ({
 
   return (
     <nav
-      aria-label="Phân trang"
-      role="navigation"
+      aria-label={t("pagination_label")}
       className="flex items-center justify-center gap-1 sm:gap-1.5 md:gap-2 mt-8 sm:mt-12 mb-4"
     >
       {/* Nút về trang đầu (<<) */}
       <button
         onClick={() => handlePageChange(1)}
         disabled={currentPage === 1}
-        aria-label="Go to first page"
+        aria-label={t("pagination_first")}
         className="w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:outline-none transition-colors shrink-0"
       >
-        <ChevronsLeft size={16} className="sm:w-[18px] sm:h-[18px]" />
+        <ChevronsLeft size={16} aria-hidden="true" className="sm:w-[18px] sm:h-[18px]" />
       </button>
 
       {/* Nút lùi 1 trang (<) */}
       <button
         onClick={() => handlePageChange(currentPage - 1)}
         disabled={currentPage === 1}
-        aria-label="Previous page"
+        aria-label={t("pagination_prev")}
         className="w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:outline-none transition-colors shrink-0"
       >
-        <ChevronLeft size={16} className="sm:w-[18px] sm:h-[18px]" />
+        <ChevronLeft size={16} aria-hidden="true" className="sm:w-[18px] sm:h-[18px]" />
       </button>
 
       {/* Các nút số trang (1, 2, 3...) */}
@@ -83,7 +84,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           <button
             key={page}
             onClick={() => handlePageChange(page)}
-            aria-label={`Trang ${page}`}
+            aria-label={t("pagination_page").replace("{page}", String(page))}
             aria-current={isActive ? "page" : undefined}
             className={`w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold transition-all duration-300 focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:outline-none shrink-0 ${
               isActive
@@ -100,21 +101,26 @@ export const Pagination: React.FC<PaginationProps> = ({
       <button
         onClick={() => handlePageChange(currentPage + 1)}
         disabled={currentPage === totalPages}
-        aria-label="Next page"
+        aria-label={t("pagination_next")}
         className="w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:outline-none transition-colors shrink-0"
       >
-        <ChevronRight size={16} className="sm:w-[18px] sm:h-[18px]" />
+        <ChevronRight size={16} aria-hidden="true" className="sm:w-[18px] sm:h-[18px]" />
       </button>
 
       {/* Nút tới trang cuối (>>) */}
       <button
         onClick={() => handlePageChange(totalPages)}
         disabled={currentPage === totalPages}
-        aria-label="Last page"
+        aria-label={t("pagination_last")}
         className="w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:outline-none transition-colors shrink-0"
       >
-        <ChevronsRight size={16} className="sm:w-[18px] sm:h-[18px]" />
+        <ChevronsRight size={16} aria-hidden="true" className="sm:w-[18px] sm:h-[18px]" />
       </button>
+      <span className="sr-only" aria-live="polite" aria-atomic="true">
+        {t("pagination_status")
+          .replace("{page}", String(currentPage))
+          .replace("{total}", String(totalPages))}
+      </span>
     </nav>
   );
 };
