@@ -91,5 +91,6 @@ describe('Header sub-nav demoted items keep accessible names (H1)', () => {
     expect(screen.getByRole('link', { name: 'nav_group' })).toHaveAttribute('href', ROUTES.GROUP);
     expect(screen.getByRole('link', { name: 'nav_fanpage' })).toHaveAttribute('href', ROUTES.FANPAGE);
     expect(screen.getByRole('link', { name: 'nav_rankings' })).toHaveAttribute('href', `${ROUTES.SEARCH}?sort=most_viewed`);
+    expect(screen.getByRole('link', { name: 'nav_search_comics' })).toHaveAttribute('href', ROUTES.SEARCH);
   });
 });

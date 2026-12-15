@@ -780,6 +780,8 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
           <Link
             href={ROUTES.SEARCH}
             aria-current={isNavActive(ROUTES.SEARCH) ? "page" : undefined}
+            aria-label={t("nav_search_comics")}
+            title={t("nav_search_comics")}
             className={`flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 min-h-[44px] rounded-xl transition-all shrink-0 ${
               isNavActive(ROUTES.SEARCH)
                 ? "bg-orange-500 text-white shadow-xs font-bold"
@@ -787,7 +789,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
             }`}
           >
             <Search size={17} />
-            <span>{t("nav_search_comics")}</span>
+            <span className="hidden sm:inline">{t("nav_search_comics")}</span>
           </Link>
 
           {/* THEO DÕI */}
