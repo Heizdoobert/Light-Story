@@ -86,6 +86,12 @@ describe('SearchPageContent big input', () => {
     expect(screen.getByText('filter_button')).toBeInTheDocument();
   });
 
+  it('filter button meets 44px target height (M4)', () => {
+    render(<SearchPageContent />);
+    const btn = screen.getByText('filter_button').closest('button');
+    expect(btn?.className).toContain('min-h-[44px]');
+  });
+
   it('syncs input when keyword prop changes (header search while on /search)', () => {
     state.keyword = '';
     const { rerender } = render(<SearchPageContent />);

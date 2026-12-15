@@ -91,6 +91,7 @@ describe('Mobile Responsiveness & Accessibility Verification', () => {
       const trigger = screen.getByRole('button', { name: 'Sắp xếp theo' });
       expect(trigger).toHaveAttribute('aria-haspopup', 'listbox');
       expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      expect(trigger.className).toContain('min-h-[44px]');
     });
 
     it('opens listbox and reveals options on click', async () => {
