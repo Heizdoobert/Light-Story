@@ -636,21 +636,10 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                             </div>
                           </div>
 
-                          {isStaffRole(role) && (
-                            <Link
-                              href={ROUTES.ADMIN.ROOT}
-                              onClick={() => setIsUserMenuOpen(false)}
-                              className="w-full text-left px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5 sm:hidden"
-                            >
-                              <LayoutDashboard size={15} />
-                              <span>{t("admin_dashboard")}</span>
-                            </Link>
-                          )}
-
                           <Link
                             href={ROUTES.USER.PROFILE}
                             onClick={() => setIsUserMenuOpen(false)}
-                            className="w-full text-left px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
+                            className="w-full text-left px-4 py-2.5 min-h-[44px] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
                           >
                             <User size={15} className="text-slate-400" />
                             <span>{t("header_my_profile")}</span>
@@ -659,7 +648,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                           <Link
                             href={ROUTES.USER.FAVORITES}
                             onClick={() => setIsUserMenuOpen(false)}
-                            className="w-full text-left px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
+                            className="w-full text-left px-4 py-2.5 min-h-[44px] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
                           >
                             <Bookmark size={15} className="text-slate-400" />
                             <span>{t("nav_bookmarks")}</span>
@@ -678,7 +667,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                                 toast.error(t("logout_failed"));
                               }
                             }}
-                            className="w-full text-left px-4 py-2 text-xs font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors flex items-center gap-2.5 cursor-pointer"
+                            className="w-full text-left px-4 py-2 min-h-[44px] text-xs font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors flex items-center gap-2.5 cursor-pointer"
                           >
                             <LogOut size={15} />
                             <span>{t("logout")}</span>

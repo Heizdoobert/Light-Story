@@ -130,6 +130,16 @@ describe('Header auth flow (public UI overhaul)', () => {
     expect(profile.className).toContain('min-h-[44px]');
   });
 
+  it('user-menu profile, favorites and logout rows meet 44px target height', async () => {
+    state.loggedIn = true;
+    render(<Header />);
+    fireEvent.click(screen.getByRole('button', { name: 'header_account_menu' }));
+    expect((await screen.findByRole('link', { name: 'header_my_profile' })).className).toContain('min-h-[44px]');
+    const fav = screen.getAllByRole('link', { name: 'nav_bookmarks' }).find((a) => a.getAttribute('href') === ROUTES.USER.FAVORITES);
+    expect(fav?.className).toContain('min-h-[44px]');
+    expect(screen.getByRole('button', { name: 'logout' }).className).toContain('min-h-[44px]');
+  });
+
   it('mobile hamburger is named, exposes expanded state, and opens the drawer', async () => {
     render(<Header />);
     const hamburger = screen.getByRole('button', { name: 'header_open_menu' });
