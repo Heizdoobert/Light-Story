@@ -321,7 +321,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
           <Link
             href="/"
             aria-label="LightStory"
-            className="flex items-center gap-2.5 hover:opacity-95 transition-opacity cursor-pointer outline-none min-w-0 sm:shrink-0 group"
+            className="flex items-center gap-2.5 hover:opacity-95 transition-opacity cursor-pointer outline-none min-w-[44px] min-h-[44px] sm:shrink-0 group"
           >
             <div className="w-10 h-10 sm:w-11 sm:h-11 bg-gradient-to-tr from-orange-500 via-orange-600 to-amber-500 rounded-2xl flex shrink-0 items-center justify-center text-white font-extrabold text-lg shadow-sm shadow-orange-500/25 group-hover:scale-105 transition-transform">
               L
