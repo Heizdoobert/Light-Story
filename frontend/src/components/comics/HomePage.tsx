@@ -48,7 +48,7 @@ function SectionHeader({
       {link && (
         <Link
           href={link}
-          className="flex items-center gap-0.5 text-xs font-bold text-orange-500 hover:underline"
+          className="flex items-center gap-0.5 min-h-[44px] text-xs font-bold text-orange-500 hover:underline"
         >
           {linkLabel}
         </Link>
