@@ -81,3 +81,15 @@ describe('Header mobile search opens modal', () => {
     expect(searchButton).toBeDefined();
   });
 });
+
+describe('Header sub-nav demoted items keep accessible names (H1)', () => {
+  it('Bookmarks/Profile/Group/Fanpage/Rankings/CategoryList links are named via aria-label with correct hrefs', () => {
+    render(<Header />);
+    expect(screen.getByRole('link', { name: 'category_list_title' })).toHaveAttribute('href', ROUTES.GENRES);
+    expect(screen.getByRole('link', { name: 'nav_bookmarks' })).toHaveAttribute('href', ROUTES.USER.FAVORITES);
+    expect(screen.getByRole('link', { name: 'header_profile_upper' })).toHaveAttribute('href', ROUTES.USER.PROFILE);
+    expect(screen.getByRole('link', { name: 'nav_group' })).toHaveAttribute('href', ROUTES.GROUP);
+    expect(screen.getByRole('link', { name: 'nav_fanpage' })).toHaveAttribute('href', ROUTES.FANPAGE);
+    expect(screen.getByRole('link', { name: 'nav_rankings' })).toHaveAttribute('href', `${ROUTES.SEARCH}?sort=most_viewed`);
+  });
+});

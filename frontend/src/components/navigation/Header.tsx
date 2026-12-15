@@ -709,12 +709,12 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
         className="relative bg-slate-50/90 dark:bg-slate-900/90 backdrop-blur-xs text-slate-700 dark:text-slate-200 border-t border-slate-200/80 dark:border-slate-800/80 px-4 sm:px-6 lg:px-12 transition-colors min-h-[54px] sm:min-h-[60px] flex items-center"
         ref={categoryDropdownRef}
       >
-        <div className="w-full flex items-center justify-start md:justify-center gap-1.5 sm:gap-2.5 overflow-x-auto no-scrollbar font-bold text-xs sm:text-sm tracking-wide py-2 sm:py-2.5 scroll-smooth">
+        <div className="w-full flex items-center justify-start md:justify-center gap-1.5 sm:gap-2.5 overflow-x-auto no-scrollbar font-bold text-xs sm:text-sm tracking-wide py-1 sm:py-2 scroll-smooth">
           {/* Trang chủ */}
           <Link
             href="/"
             aria-current={isNavActive("/") && pathname === "/" ? "page" : undefined}
-            className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shrink-0 ${
+            className={`flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 min-h-[44px] rounded-xl transition-all shrink-0 ${
               isNavActive("/") && pathname === "/"
                 ? "bg-orange-500 text-white shadow-xs font-bold"
                 : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-orange-500"
@@ -731,7 +731,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
             aria-expanded={showCategoryDropdown}
             aria-haspopup="true"
             aria-label={t("nav_categories_title")}
-            className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shrink-0 cursor-pointer ${
+            className={`flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 min-h-[44px] rounded-xl transition-all shrink-0 cursor-pointer ${
               showCategoryDropdown
                 ? "bg-orange-500 text-white shadow-xs font-bold"
                 : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-orange-500"
@@ -749,34 +749,38 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
           <Link
             href={ROUTES.GENRES}
             aria-current={isNavActive(ROUTES.GENRES) ? "page" : undefined}
-            className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shrink-0 ${
+            aria-label={t("category_list_title")}
+            title={t("category_list_title")}
+            className={`flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 min-h-[44px] rounded-xl transition-all shrink-0 ${
               isNavActive(ROUTES.GENRES)
                 ? "bg-orange-500 text-white shadow-xs font-bold"
                 : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-orange-500"
             }`}
           >
             <Tag size={17} />
-            <span>{t("category_list_title")}</span>
+            <span className="hidden sm:inline">{t("category_list_title")}</span>
           </Link>
 
           {/* XẾP HẠNG */}
           <Link
             href={`${ROUTES.SEARCH}?sort=most_viewed`}
-            className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shrink-0 ${
+            aria-label={t("nav_rankings")}
+            title={t("nav_rankings")}
+            className={`flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 min-h-[44px] rounded-xl transition-all shrink-0 ${
               pathname === ROUTES.SEARCH && searchKeyword === ""
                 ? "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-orange-500"
                 : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-orange-500"
             }`}
           >
             <BarChart2 size={17} />
-            <span>{t("nav_rankings")}</span>
+            <span className="hidden sm:inline">{t("nav_rankings")}</span>
           </Link>
 
           {/* TÌM TRUYỆN */}
           <Link
             href={ROUTES.SEARCH}
             aria-current={isNavActive(ROUTES.SEARCH) ? "page" : undefined}
-            className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shrink-0 ${
+            className={`flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 min-h-[44px] rounded-xl transition-all shrink-0 ${
               isNavActive(ROUTES.SEARCH)
                 ? "bg-orange-500 text-white shadow-xs font-bold"
                 : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-orange-500"
@@ -790,61 +794,69 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
           <Link
             href={ROUTES.USER.FAVORITES}
             aria-current={isNavActive(ROUTES.USER.FAVORITES) ? "page" : undefined}
-            className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shrink-0 ${
+            aria-label={t("nav_bookmarks")}
+            title={t("nav_bookmarks")}
+            className={`flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 min-h-[44px] rounded-xl transition-all shrink-0 ${
               isNavActive(ROUTES.USER.FAVORITES)
                 ? "bg-orange-500 text-white shadow-xs font-bold"
                 : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-orange-500"
             }`}
           >
             <Bookmark size={17} />
-            <span>{t("nav_bookmarks")}</span>
+            <span className="hidden sm:inline">{t("nav_bookmarks")}</span>
           </Link>
 
           {/* HỒ SƠ */}
           <Link
             href={ROUTES.USER.PROFILE}
             aria-current={isNavActive(ROUTES.USER.PROFILE) ? "page" : undefined}
-            className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shrink-0 ${
+            aria-label={t("header_profile_upper")}
+            title={t("header_profile_upper")}
+            className={`flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 min-h-[44px] rounded-xl transition-all shrink-0 ${
               isNavActive(ROUTES.USER.PROFILE)
                 ? "bg-orange-500 text-white shadow-xs font-bold"
                 : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-orange-500"
             }`}
           >
             <User size={17} />
-            <span>{t("header_profile_upper")}</span>
+            <span className="hidden sm:inline">{t("header_profile_upper")}</span>
           </Link>
 
           {/* GROUP */}
           <Link
             href={ROUTES.GROUP}
             aria-current={isNavActive(ROUTES.GROUP) ? "page" : undefined}
-            className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shrink-0 ${
+            aria-label={t("nav_group")}
+            title={t("nav_group")}
+            className={`flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 min-h-[44px] rounded-xl transition-all shrink-0 ${
               isNavActive(ROUTES.GROUP)
                 ? "bg-orange-500 text-white shadow-xs font-bold"
                 : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-orange-500"
             }`}
           >
             <Users size={17} />
-            <span>{t("nav_group")}</span>
+            <span className="hidden sm:inline">{t("nav_group")}</span>
           </Link>
 
           {/* FANPAGE */}
           <Link
             href={ROUTES.FANPAGE}
             aria-current={isNavActive(ROUTES.FANPAGE) ? "page" : undefined}
-            className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shrink-0 ${
+            aria-label={t("nav_fanpage")}
+            title={t("nav_fanpage")}
+            className={`flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 min-h-[44px] rounded-xl transition-all shrink-0 ${
               isNavActive(ROUTES.FANPAGE)
                 ? "bg-orange-500 text-white shadow-xs font-bold"
                 : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-orange-500"
             }`}
           >
             <Globe size={17} />
-            <span>{t("nav_fanpage")}</span>
+            <span className="hidden sm:inline">{t("nav_fanpage")}</span>
           </Link>
         </div>
 
         {/* Right scroll fade hint for mobile */}
-        <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-slate-100 dark:from-slate-900 to-transparent pointer-events-none md:hidden" />
+        <div className="absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-slate-50 dark:from-slate-900 to-transparent pointer-events-none md:hidden" />
 
         {/* Category Dropdown (Mobile Full-Height Bottom Sheet & Desktop Megamenu Popover) */}
         <AnimatePresence>
