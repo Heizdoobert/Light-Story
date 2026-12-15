@@ -1112,7 +1112,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                       key={`mob-cat-${cat.id || cat.name}`}
                       href={`/search?category=${encodeURIComponent(cat.name)}`}
                       onClick={() => setShowMobileMenu(false)}
-                      className="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:bg-orange-500 hover:text-white dark:hover:bg-orange-500 dark:hover:text-white transition-all truncate text-center"
+                      className="px-2.5 py-2 min-h-[44px] inline-flex items-center rounded-xl bg-slate-50 dark:bg-slate-900 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:bg-orange-500 hover:text-white dark:hover:bg-orange-500 dark:hover:text-white transition-all truncate text-center"
                     >
                       {cat.name}
                     </Link>
