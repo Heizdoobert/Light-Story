@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { SearchPageContent } from '@/components/comics/SearchPageContent';
 import { ROUTES } from '@/lib/constants/routes';
 
-const state = vi.hoisted(() => ({ push: vi.fn(), keyword: '' }));
+const state = vi.hoisted(() => ({ push: vi.fn(), keyword: '', category: 'all' }));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: state.push }),
@@ -14,7 +14,7 @@ vi.mock('@/hooks/presenters/useSearchPresenter', () => ({
     language: 'VI' as const,
     t: (key: string) => key,
     keyword: state.keyword,
-    category: 'all',
+    category: state.category,
     currentPage: 1,
     comics: [],
     loading: false,
@@ -84,6 +84,14 @@ describe('SearchPageContent big input', () => {
   it('shows filter button', () => {
     render(<SearchPageContent />);
     expect(screen.getByText('filter_button')).toBeInTheDocument();
+  });
+
+  it('chip-remove button expands hit area to 44px via pseudo (C7)', () => {
+    state.category = 'Action';
+    render(<SearchPageContent />);
+    const btn = screen.getByRole('button', { name: /search_remove_category/ });
+    expect(btn.className).toContain('before:-inset-[10px]');
+    state.category = 'all';
   });
 
   it('filter button meets 44px target height (M4)', () => {
