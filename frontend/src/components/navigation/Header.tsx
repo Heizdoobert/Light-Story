@@ -879,13 +879,13 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                       value={categoryFilter}
                       onChange={(e) => setCategoryFilter(e.target.value)}
                       placeholder={t("header_quick_search_categories_placeholder")}
-                      className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/60"
+                      className="w-full pl-8 pr-[52px] py-1.5 min-h-[44px] rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/60"
                     />
                     {categoryFilter && (
                       <button
                         type="button"
                         onClick={() => setCategoryFilter("")}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-600"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-slate-600"
                       >
                         <X size={12} />
                       </button>
@@ -1205,7 +1205,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                     value={categoryFilter}
                     onChange={(e) => setCategoryFilter(e.target.value)}
                     placeholder={t("header_filter_categories_placeholder")}
-                    className="w-full pl-9 pr-12 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/60"
+                    className="w-full pl-9 pr-12 py-2 min-h-[44px] rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/60"
                   />
                   {categoryFilter && (
                     <button

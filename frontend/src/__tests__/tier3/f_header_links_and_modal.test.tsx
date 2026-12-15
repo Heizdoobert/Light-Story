@@ -111,3 +111,12 @@ describe('sheet and megamenu tiles 44px target (source classes)', () => {
     expect(src).toContain('justify-between p-2 min-h-[44px]');
   });
 });
+
+describe('category filter inputs 44px target (source classes)', () => {
+  it('sheet/mega inputs and mega clear carry 44px classes', () => {
+    const src = readFileSync(path.join(process.cwd(), 'src/components/navigation/Header.tsx'), 'utf8');
+    expect(src).toContain('pl-9 pr-12 py-2 min-h-[44px]');
+    expect(src).toContain('pr-[52px] py-1.5 min-h-[44px]');
+    expect(src).toContain('right-2 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px]');
+  });
+});
