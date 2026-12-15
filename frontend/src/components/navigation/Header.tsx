@@ -709,7 +709,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
         className="relative bg-slate-50/90 dark:bg-slate-900/90 backdrop-blur-xs text-slate-700 dark:text-slate-200 border-t border-slate-200/80 dark:border-slate-800/80 px-4 sm:px-6 lg:px-12 transition-colors min-h-[54px] sm:min-h-[60px] flex items-center"
         ref={categoryDropdownRef}
       >
-        <div className="w-full flex items-center justify-start md:justify-center gap-1.5 sm:gap-2.5 overflow-x-auto no-scrollbar font-bold text-xs sm:text-sm tracking-wide py-1 sm:py-2 scroll-smooth">
+        <div className="w-full flex items-center justify-start min-[1440px]:justify-center gap-1.5 sm:gap-2.5 overflow-x-auto no-scrollbar font-bold text-xs sm:text-sm tracking-wide py-1 sm:py-2 scroll-smooth">
           {/* Trang chủ */}
           <Link
             href="/"
@@ -858,7 +858,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
         </div>
 
         {/* Right scroll fade hint for mobile */}
-        <div className="absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-slate-50 dark:from-slate-900 to-transparent pointer-events-none md:hidden" />
+        <div className="absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-slate-50 dark:from-slate-900 to-transparent pointer-events-none min-[1440px]:hidden" />
 
         {/* Category Dropdown (Mobile Full-Height Bottom Sheet & Desktop Megamenu Popover) */}
         <AnimatePresence>
