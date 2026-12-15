@@ -390,7 +390,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
               <button
                 type="submit"
                 aria-label={t("search")}
-                className="absolute right-2 px-3.5 py-2 bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white rounded-full transition-all flex items-center justify-center shrink-0 shadow-sm shadow-orange-500/20 cursor-pointer"
+                className="absolute right-2 min-w-[44px] min-h-[44px] px-3.5 py-2 bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white rounded-full transition-all flex items-center justify-center shrink-0 shadow-sm shadow-orange-500/20 cursor-pointer"
                 title={t("search")}
               >
                 {isSearching ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />}
