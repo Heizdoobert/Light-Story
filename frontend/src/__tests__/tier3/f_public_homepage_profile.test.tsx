@@ -117,6 +117,21 @@ describe('HomePage redesign (modern vibrant)', () => {
     for (const a of seeAll) expect(a.className).toContain('min-h-[44px]');
   });
 
+  it('hero Read now and View all comics meet 44px target height', () => {
+    render(
+      <HomePage
+        initialComics={[comic]}
+        initialTrending={[comic]}
+        initialLatestChapters={{ c1: chapter }}
+        hydrated
+      />,
+    );
+    const readNow = screen.getByText('read_now').closest('a');
+    expect(readNow?.className).toContain('min-h-[44px]');
+    const viewAllHero = screen.getAllByText('view_all_comics').map((el) => el.closest('a')).filter(Boolean).find((a) => a?.className.includes('backdrop-blur'));
+    expect(viewAllHero?.className).toContain('min-h-[44px]');
+  });
+
   it('renders no emoji anywhere in the visible text', () => {
     render(
       <HomePage
