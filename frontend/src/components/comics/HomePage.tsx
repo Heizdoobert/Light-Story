@@ -83,6 +83,15 @@ export const HomePage: React.FC<HomePageProps> = ({
     latestChapters[comic.id]?.title ||
     `${t("chapter")} ${latestChapters[comic.id]?.chapter_number ?? 1}`;
 
+  const emptyState = (
+    <div className="px-5 py-8 text-center text-slate-500 dark:text-slate-400 font-medium text-sm">
+      {t("no_comics_yet")}
+    </div>
+  );
+
+  const topReads = (comics.length > 0 ? (trendingComics.length > 0 ? trendingComics : comics) : []).slice(0, 10);
+  const topReadsEmpty = topReads.length === 0 && !loading && trendingLoaded;
+
   return (
     <div className="max-w-7xl mx-auto p-3 sm:p-5 lg:p-8 space-y-6">
       <h1 className="sr-only">{t("nav_home")}</h1>
@@ -200,11 +209,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             ))}
           </div>
         ) : (
-          <div className="px-5 pb-4 flex items-center">
-            <div className="aspect-[3/4] w-32 flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-medium text-sm text-center px-2">
-              {t("no_comics_yet")}
-            </div>
-          </div>
+          emptyState
         )}
       </section>
 
@@ -262,9 +267,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <div className="w-8 h-8 border-4 border-orange-500/30 dark:border-accent/30 border-t-orange-500 dark:border-t-accent rounded-full animate-spin"></div>
               </div>
             ) : comics.length === 0 ? (
-              <div className="text-center py-16 px-4 text-slate-500 dark:text-slate-400 font-medium text-sm">
-                {t("no_comics_yet")}
-              </div>
+              emptyState
             ) : (
               <div className="px-3 sm:px-5 pb-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {comics.map((comic) => (
@@ -321,8 +324,8 @@ export const HomePage: React.FC<HomePageProps> = ({
         <aside className="lg:col-span-1">
           <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-2xl overflow-hidden shadow-sm lg:sticky lg:top-24">
             <SectionHeader icon={Flame} title={t("top_read_comics")} />
-            <div className="divide-y divide-slate-100 dark:divide-white/10 min-h-0 lg:min-h-[320px]">
-              {(comics.length > 0 ? (trendingComics.length > 0 ? trendingComics : comics) : []).slice(0, 10).map((comic, idx) => (
+            <div className={`divide-y divide-slate-100 dark:divide-white/10 min-h-0 ${topReadsEmpty ? "" : "lg:min-h-[320px]"}`}>
+              {topReads.map((comic, idx) => (
                 <Link
                   key={`top-${comic.id}`}
                   href={ROUTES.COMIC_DETAIL(comic.id)}
@@ -368,6 +371,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </div>
                 </Link>
               ))}
+              {topReadsEmpty && emptyState}
             </div>
           </section>
         </aside>

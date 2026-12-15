@@ -163,7 +163,10 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
         setShowResults(false);
       }
       if (categoryDropdownRef.current && !categoryDropdownRef.current.contains(e.target as Node)) {
-        setShowCategoryDropdown(false);
+        const insideSheet = categorySheetRef.current?.contains(e.target as Node);
+        if (!insideSheet) {
+          setShowCategoryDropdown(false);
+        }
       }
       if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
         setIsUserMenuOpen(false);
@@ -298,6 +301,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
   };
 
   return (
+    <>
     <header className="sticky top-0 z-50 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md text-slate-800 dark:text-slate-100 shadow-sm border-b border-slate-200/80 dark:border-slate-800/80 transition-colors">
       {/* Top Header Bar */}
       <nav aria-label={t("nav_primary_label")} className="px-4 sm:px-6 lg:px-12 py-3 sm:py-3.5 lg:py-4 flex items-center justify-between gap-3 sm:gap-4 min-h-[64px] sm:min-h-[72px]">
@@ -337,7 +341,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
         {/* Mobile search trigger button */}
         <button
           onClick={() => setQuickSearchOpen(true)}
-          className="flex sm:hidden p-3 rounded-xl bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-orange-500 hover:text-white dark:hover:bg-primary dark:hover:text-white transition-all shrink-0 cursor-pointer"
+          className="flex sm:hidden p-3 min-w-[44px] min-h-[44px] items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-orange-500 hover:text-white dark:hover:bg-primary dark:hover:text-white transition-all shrink-0 cursor-pointer"
           aria-label={t("search")}
           title={t("search")}
         >
@@ -469,7 +473,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
         </div>
 
         {/* Right Section: Theme Toggle, Language, Notifications, User / Login */}
-        <div className="flex items-center gap-1.5 sm:gap-3.5 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">
           {/* Theme Toggle Button (Light/Dark) */}
           <motion.button
             {...bounceClick}
@@ -480,6 +484,18 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
           >
             {theme === "light" ? <Moon size={18} className="text-slate-700" /> : <Sun size={18} className="text-amber-400" />}
           </motion.button>
+
+          {/* Mobile-only visible Sign In (below md, logged-out) */}
+          {!user && (
+            <motion.button
+              {...bounceClick}
+              onClick={() => (onLoginClick ? onLoginClick() : router.push(ROUTES.LOGIN))}
+              aria-label={t("login")}
+              className="md:hidden min-w-[46px] min-h-[46px] flex items-center justify-center rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 text-white shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+            >
+              <LogIn size={20} />
+            </motion.button>
+          )}
 
           {/* More menu on mobile below md */}
           <div className="relative md:hidden" ref={moreMenuRef}>
@@ -532,7 +548,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                         setIsMoreMenuOpen(false);
                         router.push(ROUTES.LOGIN);
                       }}
-                      className="w-full text-left px-4 py-2.5 text-sm font-bold text-orange-500 hover:bg-orange-50 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
+                      className="w-full text-left px-4 py-2.5 min-h-[44px] text-sm font-bold text-orange-500 hover:bg-orange-50 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
                     >
                       <LogIn size={16} />
                       <span>{t("login")}</span>
@@ -693,12 +709,12 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
         className="relative bg-slate-50/90 dark:bg-slate-900/90 backdrop-blur-xs text-slate-700 dark:text-slate-200 border-t border-slate-200/80 dark:border-slate-800/80 px-4 sm:px-6 lg:px-12 transition-colors min-h-[54px] sm:min-h-[60px] flex items-center"
         ref={categoryDropdownRef}
       >
-        <div className="w-full flex items-center justify-start md:justify-center gap-1.5 sm:gap-2.5 overflow-x-auto no-scrollbar font-bold text-xs sm:text-sm tracking-wide py-2 sm:py-2.5 scroll-smooth">
+        <div className="w-full flex items-center justify-start md:justify-center gap-1.5 sm:gap-2.5 overflow-x-auto no-scrollbar font-bold text-xs sm:text-sm tracking-wide py-1 sm:py-2 scroll-smooth">
           {/* Trang chủ */}
           <Link
             href="/"
             aria-current={isNavActive("/") && pathname === "/" ? "page" : undefined}
-            className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shrink-0 ${
+            className={`flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 min-h-[44px] rounded-xl transition-all shrink-0 ${
               isNavActive("/") && pathname === "/"
                 ? "bg-orange-500 text-white shadow-xs font-bold"
                 : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-orange-500"
@@ -715,7 +731,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
             aria-expanded={showCategoryDropdown}
             aria-haspopup="true"
             aria-label={t("nav_categories_title")}
-            className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shrink-0 cursor-pointer ${
+            className={`flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 min-h-[44px] rounded-xl transition-all shrink-0 cursor-pointer ${
               showCategoryDropdown
                 ? "bg-orange-500 text-white shadow-xs font-bold"
                 : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-orange-500"
@@ -733,34 +749,38 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
           <Link
             href={ROUTES.GENRES}
             aria-current={isNavActive(ROUTES.GENRES) ? "page" : undefined}
-            className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shrink-0 ${
+            aria-label={t("category_list_title")}
+            title={t("category_list_title")}
+            className={`flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 min-h-[44px] rounded-xl transition-all shrink-0 ${
               isNavActive(ROUTES.GENRES)
                 ? "bg-orange-500 text-white shadow-xs font-bold"
                 : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-orange-500"
             }`}
           >
             <Tag size={17} />
-            <span>{t("category_list_title")}</span>
+            <span className="hidden sm:inline">{t("category_list_title")}</span>
           </Link>
 
           {/* XẾP HẠNG */}
           <Link
             href={`${ROUTES.SEARCH}?sort=most_viewed`}
-            className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shrink-0 ${
+            aria-label={t("nav_rankings")}
+            title={t("nav_rankings")}
+            className={`flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 min-h-[44px] rounded-xl transition-all shrink-0 ${
               pathname === ROUTES.SEARCH && searchKeyword === ""
                 ? "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-orange-500"
                 : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-orange-500"
             }`}
           >
             <BarChart2 size={17} />
-            <span>{t("nav_rankings")}</span>
+            <span className="hidden sm:inline">{t("nav_rankings")}</span>
           </Link>
 
           {/* TÌM TRUYỆN */}
           <Link
             href={ROUTES.SEARCH}
             aria-current={isNavActive(ROUTES.SEARCH) ? "page" : undefined}
-            className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shrink-0 ${
+            className={`flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 min-h-[44px] rounded-xl transition-all shrink-0 ${
               isNavActive(ROUTES.SEARCH)
                 ? "bg-orange-500 text-white shadow-xs font-bold"
                 : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-orange-500"
@@ -774,369 +794,74 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
           <Link
             href={ROUTES.USER.FAVORITES}
             aria-current={isNavActive(ROUTES.USER.FAVORITES) ? "page" : undefined}
-            className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shrink-0 ${
+            aria-label={t("nav_bookmarks")}
+            title={t("nav_bookmarks")}
+            className={`flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 min-h-[44px] rounded-xl transition-all shrink-0 ${
               isNavActive(ROUTES.USER.FAVORITES)
                 ? "bg-orange-500 text-white shadow-xs font-bold"
                 : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-orange-500"
             }`}
           >
             <Bookmark size={17} />
-            <span>{t("nav_bookmarks")}</span>
+            <span className="hidden sm:inline">{t("nav_bookmarks")}</span>
           </Link>
 
           {/* HỒ SƠ */}
           <Link
             href={ROUTES.USER.PROFILE}
             aria-current={isNavActive(ROUTES.USER.PROFILE) ? "page" : undefined}
-            className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shrink-0 ${
+            aria-label={t("header_profile_upper")}
+            title={t("header_profile_upper")}
+            className={`flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 min-h-[44px] rounded-xl transition-all shrink-0 ${
               isNavActive(ROUTES.USER.PROFILE)
                 ? "bg-orange-500 text-white shadow-xs font-bold"
                 : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-orange-500"
             }`}
           >
             <User size={17} />
-            <span>{t("header_profile_upper")}</span>
+            <span className="hidden sm:inline">{t("header_profile_upper")}</span>
           </Link>
 
           {/* GROUP */}
           <Link
             href={ROUTES.GROUP}
             aria-current={isNavActive(ROUTES.GROUP) ? "page" : undefined}
-            className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shrink-0 ${
+            aria-label={t("nav_group")}
+            title={t("nav_group")}
+            className={`flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 min-h-[44px] rounded-xl transition-all shrink-0 ${
               isNavActive(ROUTES.GROUP)
                 ? "bg-orange-500 text-white shadow-xs font-bold"
                 : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-orange-500"
             }`}
           >
             <Users size={17} />
-            <span>{t("nav_group")}</span>
+            <span className="hidden sm:inline">{t("nav_group")}</span>
           </Link>
 
           {/* FANPAGE */}
           <Link
             href={ROUTES.FANPAGE}
             aria-current={isNavActive(ROUTES.FANPAGE) ? "page" : undefined}
-            className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shrink-0 ${
+            aria-label={t("nav_fanpage")}
+            title={t("nav_fanpage")}
+            className={`flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 min-h-[44px] rounded-xl transition-all shrink-0 ${
               isNavActive(ROUTES.FANPAGE)
                 ? "bg-orange-500 text-white shadow-xs font-bold"
                 : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-orange-500"
             }`}
           >
             <Globe size={17} />
-            <span>{t("nav_fanpage")}</span>
+            <span className="hidden sm:inline">{t("nav_fanpage")}</span>
           </Link>
         </div>
 
         {/* Right scroll fade hint for mobile */}
-        <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-slate-100 dark:from-slate-900 to-transparent pointer-events-none md:hidden" />
-
-        {/* Mobile Nav Drawer */}
-        <AnimatePresence>
-          {showMobileMenu && (
-            <>
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={() => setShowMobileMenu(false)}
-                className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[80]"
-              />
-              <motion.div
-                ref={mobileDrawerRef}
-                initial={{ x: "-100%" }}
-                animate={{ x: 0 }}
-                exit={{ x: "-100%" }}
-                transition={{ type: "spring", damping: 25, stiffness: 220 }}
-                role="dialog"
-                aria-modal="true"
-                id="mobile-nav-drawer"
-                aria-label={t("header_nav_drawer")}
-                className="fixed top-0 left-0 h-screen h-[100dvh] max-h-[100dvh] w-[88vw] sm:w-96 max-w-sm sm:max-w-md bg-white dark:bg-slate-950 z-[90] shadow-2xl flex flex-col border-r border-slate-200/80 dark:border-slate-800/80 overscroll-contain"
-              >
-                {/* Drawer Header */}
-                <div className="flex items-center justify-between p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 shrink-0">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 bg-gradient-to-tr from-orange-500 to-amber-600 rounded-xl flex shrink-0 items-center justify-center text-white font-extrabold text-sm shadow-sm">
-                      L
-                    </div>
-                    <span className="font-extrabold text-lg tracking-tight text-slate-900 dark:text-white">
-                      Light<span className="text-orange-500">Story</span>
-                    </span>
-                  </div>
-                  <button
-                    onClick={() => setShowMobileMenu(false)}
-                    aria-label={t("header_close_menu")}
-                    className="p-2 bg-slate-100 dark:bg-slate-900 text-slate-500 hover:text-rose-500 rounded-xl transition-colors cursor-pointer"
-                  >
-                    <X size={18} />
-                  </button>
-                </div>
-
-                {/* Drawer Body */}
-                <div className="p-4 flex-1 overflow-y-auto space-y-5 custom-scrollbar overscroll-contain">
-                  {/* User Profile Card or Login CTA */}
-                  {user ? (
-                    <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800">
-                      <Image
-                        src={proxyAvatarUrl(profile?.avatar_url) || getFallbackAvatar(profile?.full_name || "User")}
-                        alt="Avatar"
-                        width={42}
-                        height={42}
-                        className="w-11 h-11 rounded-full border-2 border-orange-500 object-cover shrink-0"
-                        onError={(e) => {
-                          e.currentTarget.onerror = null;
-                          e.currentTarget.src = getFallbackAvatar(profile?.full_name || "User");
-                        }}
-                      />
-                      <div className="flex-1 min-w-0">
-                        <div className="font-bold text-sm text-slate-800 dark:text-white line-clamp-1">
-                          {profile?.full_name || user.email?.split("@")[0]}
-                        </div>
-                        <div className="text-[10px] font-extrabold text-orange-500 uppercase tracking-wider mt-0.5">
-                          {role}
-                        </div>
-                      </div>
-                      <button
-                        onClick={async () => {
-                          setShowMobileMenu(false);
-                          try {
-                            await signOut();
-                            toast.success(t("logout_success"));
-                            router.push(ROUTES.HOME);
-                          } catch {
-                            toast.error(t("logout_failed"));
-                          }
-                        }}
-                        className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white transition-colors cursor-pointer"
-                        aria-label={t("logout")}
-                        title={t("logout")}
-                      >
-                        <LogOut size={16} />
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="p-4 rounded-2xl bg-gradient-to-br from-orange-500/10 via-amber-500/5 to-transparent border border-orange-500/20 text-center space-y-2.5">
-                      <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">
-                        {t("header_signin_prompt")}
-                      </p>
-                      <button
-                        onClick={() => {
-                          setShowMobileMenu(false);
-                          if (onLoginClick) onLoginClick();
-                          else router.push(ROUTES.LOGIN);
-                        }}
-                        className="w-full py-2.5 px-4 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white rounded-xl font-bold text-xs shadow-sm shadow-orange-500/20 flex items-center justify-center gap-2 cursor-pointer"
-                        aria-label={t("login")}
-                      >
-                        <LogIn size={15} />
-                        <span>{t("login")}</span>
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Mobile Navigation Links */}
-                  <div className="space-y-1">
-                    <div className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider px-3 mb-1">
-                      {t("header_navigation_drawer")}
-                    </div>
-                    <Link
-                      href={ROUTES.HOME}
-                      onClick={() => setShowMobileMenu(false)}
-                      className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 font-semibold text-xs text-slate-700 dark:text-slate-200 transition-colors"
-                    >
-                      <Home size={18} className="text-orange-500" />
-                      <span>{t("nav_home")}</span>
-                    </Link>
-                    <Link
-                      href={`${ROUTES.SEARCH}?sort=most_viewed`}
-                      onClick={() => setShowMobileMenu(false)}
-                      className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 font-semibold text-xs text-slate-700 dark:text-slate-200 transition-colors"
-                    >
-                      <BarChart2 size={18} className="text-amber-500" />
-                      <span>{t("nav_rankings")}</span>
-                    </Link>
-                    <Link
-                      href={ROUTES.SEARCH}
-                      onClick={() => setShowMobileMenu(false)}
-                      className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 font-semibold text-xs text-slate-700 dark:text-slate-200 transition-colors"
-                    >
-                      <Search size={18} className="text-sky-500" />
-                      <span>{t("nav_search_comics")}</span>
-                    </Link>
-                    <Link
-                      href={ROUTES.GENRES}
-                      onClick={() => setShowMobileMenu(false)}
-                      className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 font-semibold text-xs text-slate-700 dark:text-slate-200 transition-colors"
-                    >
-                      <Tag size={18} className="text-emerald-500" />
-                      <span>{t("category_list_title")}</span>
-                    </Link>
-                    <Link
-                      href={ROUTES.USER.FAVORITES}
-                      onClick={() => setShowMobileMenu(false)}
-                      className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 font-semibold text-xs text-slate-700 dark:text-slate-200 transition-colors"
-                    >
-                      <Bookmark size={18} className="text-rose-500" />
-                      <span>{t("nav_bookmarks")}</span>
-                    </Link>
-                    <Link
-                      href={ROUTES.USER.PROFILE}
-                      onClick={() => setShowMobileMenu(false)}
-                      className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 font-semibold text-xs text-slate-700 dark:text-slate-200 transition-colors"
-                    >
-                      <User size={18} className="text-indigo-500" />
-                      <span>{t("header_profile_title")}</span>
-                    </Link>
-                    {isStaffRole(role) && (
-                      <Link
-                        href={ROUTES.ADMIN.ROOT}
-                        onClick={() => setShowMobileMenu(false)}
-                        className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-orange-500/10 text-orange-600 dark:text-orange-400 font-bold text-xs transition-colors"
-                      >
-                        <LayoutDashboard size={18} />
-                        <span>{t("admin_dashboard")}</span>
-                      </Link>
-                    )}
-                  </div>
-
-                  {/* Mobile Categories Grid */}
-                  <div>
-                    <h2 className="font-bold text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2.5 px-3">
-                      {t("category_list_title")}
-                    </h2>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {categories.map((cat) => (
-                        <Link
-                          key={`mob-cat-${cat.id || cat.name}`}
-                          href={`/search?category=${encodeURIComponent(cat.name)}`}
-                          onClick={() => setShowMobileMenu(false)}
-                          className="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:bg-orange-500 hover:text-white dark:hover:bg-orange-500 dark:hover:text-white transition-all truncate text-center"
-                        >
-                          {cat.name}
-                        </Link>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Drawer Footer: Pinned Theme & Language Dock */}
-                <div className="p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50 flex gap-2 shrink-0 pb-safe">
-                  <button
-                    onClick={toggleLanguage}
-                    aria-label={language === "VI" ? t("header_switch_to_english") : t("header_switch_to_vietnamese")}
-                    className="flex-1 flex items-center justify-center gap-2 p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-orange-500 hover:text-white transition-all cursor-pointer"
-                  >
-                    <Globe size={14} className="text-orange-500" />
-                    <span>{language === "VI" ? "Tiếng Việt" : "English"}</span>
-                  </button>
-                  <button
-                    onClick={toggleTheme}
-                    aria-label={theme === "light" ? t("header_switch_to_dark") : t("header_switch_to_light")}
-                    className="flex-1 flex items-center justify-center gap-2 p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-orange-500 hover:text-white transition-all cursor-pointer"
-                  >
-                    {theme === "light" ? <Moon size={14} /> : <Sun size={14} className="text-amber-400" />}
-                    <span>{theme === "light" ? "Giao diện Tối" : "Giao diện Sáng"}</span>
-                  </button>
-                </div>
-              </motion.div>
-            </>
-          )}
-        </AnimatePresence>
+        <div className="absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-slate-50 dark:from-slate-900 to-transparent pointer-events-none md:hidden" />
 
         {/* Category Dropdown (Mobile Full-Height Bottom Sheet & Desktop Megamenu Popover) */}
         <AnimatePresence>
           {showCategoryDropdown && (
             <>
-              {/* Mobile Backdrop Overlay */}
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={() => {
-                  setShowCategoryDropdown(false);
-                  setCategoryFilter("");
-                }}
-                className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[85] sm:hidden"
-              />
-
-              {/* Mobile Full-Height Bottom Sheet (< sm) */}
-              <motion.div
-                ref={categorySheetRef}
-                initial={{ y: "100%" }}
-                animate={{ y: 0 }}
-                exit={{ y: "100%" }}
-                transition={{ type: "spring", damping: 28, stiffness: 260 }}
-                role="dialog"
-                aria-modal="true"
-                aria-label={t("category_list_title")}
-                className="fixed inset-x-0 bottom-0 z-[95] h-[88dvh] max-h-[92dvh] bg-white dark:bg-slate-900 rounded-t-3xl shadow-2xl flex flex-col overflow-hidden sm:hidden border-t border-slate-200 dark:border-slate-800 overscroll-contain"
-              >
-                {/* Drag Handle & Header */}
-                <div className="pt-3 pb-2.5 px-4 flex flex-col items-center border-b border-slate-100 dark:border-slate-800 shrink-0">
-                  <div className="w-12 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700 mb-2.5" />
-                  <div className="w-full flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-orange-500 animate-pulse" />
-                      <span className="font-extrabold text-base text-slate-900 dark:text-white">
-                        {t("category_list_title")}
-                      </span>
-                      <span className="text-xs text-orange-500 font-bold">({filteredCategories.length})</span>
-                    </div>
-                    <button
-                      onClick={() => {
-                        setShowCategoryDropdown(false);
-                        setCategoryFilter("");
-                      }}
-                      className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-rose-500 cursor-pointer"
-                      aria-label={t("header_close_categories")}
-                    >
-                      <X size={18} />
-                    </button>
-                  </div>
-
-                  {/* Filter Search Input on Mobile */}
-                  <div className="w-full mt-3 relative">
-                    <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                    <input
-                      type="text"
-                      value={categoryFilter}
-                      onChange={(e) => setCategoryFilter(e.target.value)}
-                      placeholder={t("header_filter_categories_placeholder")}
-                      className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/60"
-                    />
-                    {categoryFilter && (
-                      <button
-                        type="button"
-                        aria-label={t("header_clear_category")}
-                        onClick={() => setCategoryFilter("")}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400"
-                      >
-                        <X size={13} />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Mobile scrollable grid with custom-scrollbar */}
-                <div className="p-4 flex-1 overflow-y-auto custom-scrollbar overscroll-contain">
-                  <div className="grid grid-cols-2 gap-2 pb-6">
-                    {filteredCategories.map((cat) => (
-                      <Link
-                        key={`mob-sheet-cat-${cat.id || cat.name}`}
-                        href={`/search?category=${encodeURIComponent(cat.name)}`}
-                        onClick={() => {
-                          setShowCategoryDropdown(false);
-                          setCategoryFilter("");
-                        }}
-                        className="p-3 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-orange-500 hover:text-white transition-all text-center truncate"
-                      >
-                        {cat.name}
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              </motion.div>
-
               {/* Desktop Megamenu Popover (≥ sm) */}
               <motion.div
                 initial={{ opacity: 0, y: 8, scale: 0.98 }}
@@ -1215,6 +940,318 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
 
       <QuickSearchModal isOpen={quickSearchOpen} onClose={() => setQuickSearchOpen(false)} />
     </header>
+
+    {/* Mobile Nav Drawer */}
+    <AnimatePresence>
+      {showMobileMenu && (
+        <>
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setShowMobileMenu(false)}
+            className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[80]"
+          />
+          <motion.div
+            ref={mobileDrawerRef}
+            initial={{ x: "-100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "-100%" }}
+            transition={{ type: "spring", damping: 25, stiffness: 220 }}
+            role="dialog"
+            aria-modal="true"
+            id="mobile-nav-drawer"
+            aria-label={t("header_nav_drawer")}
+            className="fixed top-0 left-0 h-screen h-[100dvh] max-h-[100dvh] w-[88vw] sm:w-96 max-w-sm sm:max-w-md bg-white dark:bg-slate-950 z-[90] shadow-2xl flex flex-col border-r border-slate-200/80 dark:border-slate-800/80 overscroll-contain"
+          >
+            {/* Drawer Header */}
+            <div className="flex items-center justify-between p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 bg-gradient-to-tr from-orange-500 to-amber-600 rounded-xl flex shrink-0 items-center justify-center text-white font-extrabold text-sm shadow-sm">
+                  L
+                </div>
+                <span className="font-extrabold text-lg tracking-tight text-slate-900 dark:text-white">
+                  Light<span className="text-orange-500">Story</span>
+                </span>
+              </div>
+              <button
+                onClick={() => setShowMobileMenu(false)}
+                aria-label={t("header_close_menu")}
+                className="p-2 bg-slate-100 dark:bg-slate-900 text-slate-500 hover:text-rose-500 rounded-xl transition-colors cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Drawer Body */}
+            <div className="p-4 flex-1 overflow-y-auto space-y-5 custom-scrollbar overscroll-contain">
+              {/* User Profile Card or Login CTA */}
+              {user ? (
+                <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800">
+                  <Image
+                    src={proxyAvatarUrl(profile?.avatar_url) || getFallbackAvatar(profile?.full_name || "User")}
+                    alt="Avatar"
+                    width={42}
+                    height={42}
+                    className="w-11 h-11 rounded-full border-2 border-orange-500 object-cover shrink-0"
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = getFallbackAvatar(profile?.full_name || "User");
+                    }}
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className="font-bold text-sm text-slate-800 dark:text-white line-clamp-1">
+                      {profile?.full_name || user.email?.split("@")[0]}
+                    </div>
+                    <div className="text-[10px] font-extrabold text-orange-500 uppercase tracking-wider mt-0.5">
+                      {role}
+                    </div>
+                  </div>
+                  <button
+                    onClick={async () => {
+                      setShowMobileMenu(false);
+                      try {
+                        await signOut();
+                        toast.success(t("logout_success"));
+                        router.push(ROUTES.HOME);
+                      } catch {
+                        toast.error(t("logout_failed"));
+                      }
+                    }}
+                    className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white transition-colors cursor-pointer"
+                    aria-label={t("logout")}
+                    title={t("logout")}
+                  >
+                    <LogOut size={16} />
+                  </button>
+                </div>
+              ) : (
+                <div className="p-4 rounded-2xl bg-gradient-to-br from-orange-500/10 via-amber-500/5 to-transparent border border-orange-500/20 text-center space-y-2.5">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">
+                    {t("header_signin_prompt")}
+                  </p>
+                  <button
+                    onClick={() => {
+                      setShowMobileMenu(false);
+                      if (onLoginClick) onLoginClick();
+                      else router.push(ROUTES.LOGIN);
+                    }}
+                    className="w-full py-2.5 px-4 min-h-[44px] bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white rounded-xl font-bold text-xs shadow-sm shadow-orange-500/20 flex items-center justify-center gap-2 cursor-pointer"
+                    aria-label={t("login")}
+                  >
+                    <LogIn size={15} />
+                    <span>{t("login")}</span>
+                  </button>
+                </div>
+              )}
+
+              {/* Mobile Navigation Links */}
+              <div className="space-y-1">
+                <div className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider px-3 mb-1">
+                  {t("header_navigation_drawer")}
+                </div>
+                <Link
+                  href={ROUTES.HOME}
+                  onClick={() => setShowMobileMenu(false)}
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 font-semibold text-xs text-slate-700 dark:text-slate-200 transition-colors"
+                >
+                  <Home size={18} className="text-orange-500" />
+                  <span>{t("nav_home")}</span>
+                </Link>
+                <Link
+                  href={`${ROUTES.SEARCH}?sort=most_viewed`}
+                  onClick={() => setShowMobileMenu(false)}
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 font-semibold text-xs text-slate-700 dark:text-slate-200 transition-colors"
+                >
+                  <BarChart2 size={18} className="text-amber-500" />
+                  <span>{t("nav_rankings")}</span>
+                </Link>
+                <Link
+                  href={ROUTES.SEARCH}
+                  onClick={() => setShowMobileMenu(false)}
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 font-semibold text-xs text-slate-700 dark:text-slate-200 transition-colors"
+                >
+                  <Search size={18} className="text-sky-500" />
+                  <span>{t("nav_search_comics")}</span>
+                </Link>
+                <Link
+                  href={ROUTES.GENRES}
+                  onClick={() => setShowMobileMenu(false)}
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 font-semibold text-xs text-slate-700 dark:text-slate-200 transition-colors"
+                >
+                  <Tag size={18} className="text-emerald-500" />
+                  <span>{t("category_list_title")}</span>
+                </Link>
+                <Link
+                  href={ROUTES.USER.FAVORITES}
+                  onClick={() => setShowMobileMenu(false)}
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 font-semibold text-xs text-slate-700 dark:text-slate-200 transition-colors"
+                >
+                  <Bookmark size={18} className="text-rose-500" />
+                  <span>{t("nav_bookmarks")}</span>
+                </Link>
+                <Link
+                  href={ROUTES.USER.PROFILE}
+                  onClick={() => setShowMobileMenu(false)}
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 font-semibold text-xs text-slate-700 dark:text-slate-200 transition-colors"
+                >
+                  <User size={18} className="text-indigo-500" />
+                  <span>{t("header_profile_title")}</span>
+                </Link>
+                {isStaffRole(role) && (
+                  <Link
+                    href={ROUTES.ADMIN.ROOT}
+                    onClick={() => setShowMobileMenu(false)}
+                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-orange-500/10 text-orange-600 dark:text-orange-400 font-bold text-xs transition-colors"
+                  >
+                    <LayoutDashboard size={18} />
+                    <span>{t("admin_dashboard")}</span>
+                  </Link>
+                )}
+              </div>
+
+              {/* Mobile Categories Grid */}
+              <div>
+                <h2 className="font-bold text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2.5 px-3">
+                  {t("category_list_title")}
+                </h2>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {categories.map((cat) => (
+                    <Link
+                      key={`mob-cat-${cat.id || cat.name}`}
+                      href={`/search?category=${encodeURIComponent(cat.name)}`}
+                      onClick={() => setShowMobileMenu(false)}
+                      className="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:bg-orange-500 hover:text-white dark:hover:bg-orange-500 dark:hover:text-white transition-all truncate text-center"
+                    >
+                      {cat.name}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Drawer Footer: Pinned Theme & Language Dock */}
+            <div className="p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50 flex gap-2 shrink-0 pb-safe">
+              <button
+                onClick={toggleLanguage}
+                aria-label={language === "VI" ? t("header_switch_to_english") : t("header_switch_to_vietnamese")}
+                className="flex-1 flex items-center justify-center gap-2 p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-orange-500 hover:text-white transition-all cursor-pointer"
+              >
+                <Globe size={14} className="text-orange-500" />
+                <span>{language === "VI" ? "Tiếng Việt" : "English"}</span>
+              </button>
+              <button
+                onClick={toggleTheme}
+                aria-label={theme === "light" ? t("header_switch_to_dark") : t("header_switch_to_light")}
+                className="flex-1 flex items-center justify-center gap-2 p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-orange-500 hover:text-white transition-all cursor-pointer"
+              >
+                {theme === "light" ? <Moon size={14} /> : <Sun size={14} className="text-amber-400" />}
+                <span>{theme === "light" ? "Giao diện Tối" : "Giao diện Sáng"}</span>
+              </button>
+            </div>
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
+
+    {/* Category bottom sheet (mobile, outside sticky header so fixed positioning
+        resolves against the viewport, not the backdrop-filter containing block) */}
+    <AnimatePresence>
+      {showCategoryDropdown && (
+        <>
+            {/* Mobile Backdrop Overlay */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => {
+                setShowCategoryDropdown(false);
+                setCategoryFilter("");
+              }}
+              className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[85] sm:hidden"
+            />
+
+            {/* Mobile Full-Height Bottom Sheet (< sm) */}
+            <motion.div
+              ref={categorySheetRef}
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", damping: 28, stiffness: 260 }}
+              role="dialog"
+              aria-modal="true"
+              aria-label={t("category_list_title")}
+              className="fixed inset-x-0 bottom-0 z-[95] h-[88dvh] max-h-[92dvh] bg-white dark:bg-slate-900 rounded-t-3xl shadow-2xl flex flex-col overflow-hidden sm:hidden border-t border-slate-200 dark:border-slate-800 overscroll-contain"
+            >
+              {/* Drag Handle & Header */}
+              <div className="pt-3 pb-2.5 px-4 flex flex-col items-center border-b border-slate-100 dark:border-slate-800 shrink-0">
+                <div className="w-12 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700 mb-2.5" />
+                <div className="w-full flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-orange-500 animate-pulse" />
+                    <span className="font-extrabold text-base text-slate-900 dark:text-white">
+                      {t("category_list_title")}
+                    </span>
+                    <span className="text-xs text-orange-500 font-bold">({filteredCategories.length})</span>
+                  </div>
+                  <button
+                    onClick={() => {
+                      setShowCategoryDropdown(false);
+                      setCategoryFilter("");
+                    }}
+                    className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-rose-500 cursor-pointer"
+                    aria-label={t("header_close_categories")}
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+
+                {/* Filter Search Input on Mobile */}
+                <div className="w-full mt-3 relative">
+                  <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={categoryFilter}
+                    onChange={(e) => setCategoryFilter(e.target.value)}
+                    placeholder={t("header_filter_categories_placeholder")}
+                    className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/60"
+                  />
+                  {categoryFilter && (
+                    <button
+                      type="button"
+                      aria-label={t("header_clear_category")}
+                      onClick={() => setCategoryFilter("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400"
+                    >
+                      <X size={13} />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Mobile scrollable grid with custom-scrollbar */}
+              <div className="p-4 flex-1 overflow-y-auto custom-scrollbar overscroll-contain">
+                <div className="grid grid-cols-2 gap-2 pb-6">
+                  {filteredCategories.map((cat) => (
+                    <Link
+                      key={`mob-sheet-cat-${cat.id || cat.name}`}
+                      href={`/search?category=${encodeURIComponent(cat.name)}`}
+                      onClick={() => {
+                        setShowCategoryDropdown(false);
+                        setCategoryFilter("");
+                      }}
+                      className="p-3 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-orange-500 hover:text-white transition-all text-center truncate"
+                    >
+                      {cat.name}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </motion.div>
+        </>
+      )}
+    </AnimatePresence>
+    </>
   );
 };
 
