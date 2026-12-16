@@ -232,7 +232,7 @@ export const FilterMenu: React.FC<FilterMenuProps> = ({
               placeholder={t("quick_search_category")}
               value={categorySearchTerm}
               onChange={(e) => setCategorySearchTerm(e.target.value)}
-              className="w-full pl-9 pr-3 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/50 rounded-xl text-sm focus:ring-1 focus:ring-primary outline-none text-slate-800 dark:text-white"
+              className="w-full min-h-[44px] pl-9 pr-3 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/50 rounded-xl text-sm focus:ring-1 focus:ring-primary outline-none text-slate-800 dark:text-white"
             />
           </div>
 
