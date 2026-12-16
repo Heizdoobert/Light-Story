@@ -131,13 +131,13 @@ export const QuickSearchModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     onChange={(e) => setKeyword(e.target.value)}
                     placeholder={t("quick_search_placeholder")}
                     aria-label={t("quick_search_placeholder")}
-                    className="w-full pl-12 pr-12 py-4 text-base font-semibold bg-transparent text-slate-800 dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-500"
+                    className="w-full pl-12 pr-14 py-4 text-base font-semibold bg-transparent text-slate-800 dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-500"
                   />
                   <button
                     type="button"
                     onClick={onClose}
                     aria-label={t("close")}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 transition-colors"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 transition-colors"
                   >
                     <X size={18} />
                   </button>

@@ -24,8 +24,12 @@ export function parseChapterContent(content: unknown): ParsedChapterContent {
     imageUrls = content;
   }
 
+  // Ignore non-image values (e.g. prose text stored in content): a value with
+  // whitespace can never be an image URL/key, and feeding it downstream as an
+  // <img> src crashes the reader. Legit content is a JSON array of image URLs.
   const cleanUrls = imageUrls.filter(
-    (u): u is string => typeof u === "string" && u.length > 0,
+    (u): u is string =>
+      typeof u === "string" && u.length > 0 && !/\s/.test(u),
   );
   const cbzFromList = cleanUrls.find(isCbzUrl) ?? null;
   const bareCbz = typeof content === "string" && isCbzUrl(content) ? content : null;

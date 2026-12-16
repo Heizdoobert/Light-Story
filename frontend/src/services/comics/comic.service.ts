@@ -17,7 +17,7 @@ export type ComicContext = {
   author: string;
   status: 'ongoing' | 'completed';
   category: string[];
-  tags?: string;
+  tags?: string | string[];
   viewCount: number;
   coverUrl: string;
   /** @deprecated Bridge for raw gateway snake_case rows. Remove once presenters map to camelCase. */
@@ -220,12 +220,47 @@ export async function createComicChapter(input: ChapterCreateInput): Promise<Cha
   return chapter;
 }
 
+/**
+ * Gateway rows are snake_case (cover_url, views, status 'published'); ComicContext
+ * is camelCase. Normalize at this boundary — same mapping as the SSR detail page —
+ * otherwise coverUrl/viewCount are undefined and consumers fall back to an
+ * unconfigured next/image src, which throws during render.
+ */
+function toComicContext(row: Record<string, unknown>): ComicContext {
+  const categoryRaw = row.category;
+  const coverUrl = String(row.cover_url ?? row.coverUrl ?? '');
+  return {
+    id: String(row.id ?? ''),
+    tenantKey: '',
+    storyId: String(row.id ?? ''),
+    title: String(row.title ?? ''),
+    slug: String(row.slug ?? ''),
+    description: String(row.description ?? ''),
+    author: String(row.author ?? ''),
+    status: row.status === 'completed' ? 'completed' : 'ongoing',
+    category: Array.isArray(categoryRaw)
+      ? (categoryRaw as string[])
+      : String(categoryRaw ?? '').split(',').map((c) => c.trim()).filter(Boolean),
+    tags: Array.isArray(row.tags) ? (row.tags as string[]).join(', ') : row.tags ? String(row.tags) : undefined,
+    viewCount: Number(row.views ?? row.viewCount ?? 0),
+    coverUrl,
+    cover_url: coverUrl || undefined,
+    createdAt: row.created_at ? String(row.created_at) : row.createdAt ? String(row.createdAt) : undefined,
+    updatedAt: row.updated_at ? String(row.updated_at) : row.updatedAt ? String(row.updatedAt) : undefined,
+  };
+}
+
 export async function getRecommendations(comicId: string, limit = 6): Promise<ComicContext[]> {
   try {
-    const res = await apiClient.get<ComicContext[]>(ROUTES.API.COMICS_RECOMMENDATIONS(comicId, limit));
-    return Array.isArray(res) ? res : [];
+    const res = await apiClient.get<unknown>(ROUTES.API.COMICS_RECOMMENDATIONS(comicId, limit));
+    return Array.isArray(res) ? res.map((r) => toComicContext(r as Record<string, unknown>)) : [];
   } catch {
-    const fallback = await apiClient.get<ComicContext[] | { items?: ComicContext[]; comics?: ComicContext[] }>(ROUTES.API.COMICS_MOST_VIEWED(limit)).catch(() => []);
-    return Array.isArray(fallback) ? fallback : fallback?.items || fallback?.comics || [];
+    const fallback = await apiClient.get<unknown>(ROUTES.API.COMICS_MOST_VIEWED(limit)).catch(() => []);
+    const rows = Array.isArray(fallback)
+      ? fallback
+      : ((fallback as { items?: unknown[]; comics?: unknown[] })?.items ??
+        (fallback as { comics?: unknown[] })?.comics ??
+        []);
+    return rows.map((r) => toComicContext(r as Record<string, unknown>));
   }
 }

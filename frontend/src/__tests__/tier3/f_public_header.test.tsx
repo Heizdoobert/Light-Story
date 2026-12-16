@@ -161,4 +161,19 @@ describe('Header auth flow (public UI overhaul)', () => {
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveAttribute('id', 'mobile-nav-drawer');
   });
+
+  it('Escape closes more-menu and refocuses its trigger (R4-D2)', async () => {
+    render(<Header />);
+    const trigger = screen.getByRole('button', { name: 'header_more_menu' });
+    fireEvent.click(trigger);
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'true'));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
+    expect(trigger).toHaveFocus();
+  });
+
+  it('sort options keep 44px target height (R6 guard)', () => {
+    const src = readFileSync(path.join(process.cwd(), 'src/components/comics/SortDropdown.tsx'), 'utf8');
+    expect(src).toContain('py-2.5 min-h-[44px]');
+  });
 });

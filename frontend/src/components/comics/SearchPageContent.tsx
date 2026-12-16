@@ -10,6 +10,7 @@ import { SortDropdown } from "@/components/comics/SortDropdown";
 import { Pagination } from "@/components/navigation/Pagination";
 import Image from "next/image";
 import { getStatusStyles } from "@/lib/utils/status-styles";
+import { normalizeTags } from "@/lib/utils/tags";
 import { ROUTES } from "@/lib/constants/routes";
 import { useSearchPresenter } from "@/hooks/presenters/useSearchPresenter";
 import { proxiedR2ImageUrl } from "@/services/comics/comicCms.service";
@@ -162,7 +163,7 @@ export const SearchPageContent: React.FC<{
                         params.delete("page");
                         router.push(`${ROUTES.SEARCH}?${params.toString()}`);
                       }}
-                      className="hover:text-red-500 transition-colors ml-0.5 p-1.5 -m-1.5 rounded-full flex items-center justify-center relative before:absolute before:content-[''] before:-inset-[10px] before:rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                      className="hover:text-red-500 transition-colors min-w-[44px] min-h-[44px] -ml-[14px] -mr-4 -my-4 rounded-full flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
                       aria-label={t("search_remove_category").replace("{name}", cat)}
                     >
                       <X size={12} />
@@ -292,20 +293,16 @@ export const SearchPageContent: React.FC<{
                           {t(comic.status === "completed" ? "status_completed" : "status_ongoing")}
                         </span>
                       </div>
-                      {comic.tags && (
+                      {normalizeTags(comic.tags).length > 0 && (
                         <div className="absolute top-1.5 left-1.5 flex flex-wrap gap-0.5 max-w-[60%]">
-                          {comic.tags.split(",").map((t: string, i: number) => {
-                            const trimmed = t.trim();
-                            if (!trimmed) return null;
-                            return (
-                              <span
-                                key={i}
-                                className="px-1 py-0.5 rounded text-[7px] sm:text-[8px] font-bold bg-purple-500/80 text-white shadow-xs backdrop-blur-md"
-                              >
-                                {trimmed}
-                              </span>
-                            );
-                          })}
+                          {normalizeTags(comic.tags).map((tag, i) => (
+                            <span
+                              key={i}
+                              className="px-1 py-0.5 rounded text-[7px] sm:text-[8px] font-bold bg-purple-500/80 text-white shadow-xs backdrop-blur-md"
+                            >
+                              {tag}
+                            </span>
+                          ))}
                         </div>
                       )}
                     </div>

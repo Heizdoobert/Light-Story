@@ -86,11 +86,16 @@ describe('SearchPageContent big input', () => {
     expect(screen.getByText('filter_button')).toBeInTheDocument();
   });
 
-  it('chip-remove button expands hit area to 44px via pseudo (C7)', () => {
+  it('chip-remove button rect itself is 44px (R2, replaces C7 pseudo)', () => {
     state.category = 'Action';
     render(<SearchPageContent />);
     const btn = screen.getByRole('button', { name: /search_remove_category/ });
-    expect(btn.className).toContain('before:-inset-[10px]');
+    expect(btn.className).toContain('min-w-[44px]');
+    expect(btn.className).toContain('min-h-[44px]');
+    expect(btn.className).toContain('-ml-[14px]');
+    expect(btn.className).toContain('-mr-4');
+    expect(btn.className).toContain('-my-4');
+    expect(btn.className).not.toContain('before:');
     state.category = 'all';
   });
 

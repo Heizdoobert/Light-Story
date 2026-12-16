@@ -88,4 +88,16 @@ describe('QuickSearchModal', () => {
     render(<QuickSearchModal isOpen={true} onClose={onClose} />);
     expect(screen.getByText('quick_search_placeholder')).toBeInTheDocument();
   });
+
+  it('close button meets 44px target (R5)', () => {
+    render(<QuickSearchModal isOpen={true} onClose={onClose} />);
+    const close = screen.getByRole('button', { name: 'close' });
+    expect(close.className).toContain('min-w-[44px]');
+    expect(close.className).toContain('min-h-[44px]');
+  });
+
+  it('input reserves space for the 44px close button (R5)', () => {
+    render(<QuickSearchModal isOpen={true} onClose={onClose} />);
+    expect(screen.getByRole('textbox').className).toContain('pr-14');
+  });
 });
