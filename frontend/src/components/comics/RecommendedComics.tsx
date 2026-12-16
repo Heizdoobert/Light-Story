@@ -46,7 +46,8 @@ export const RecommendedComics: React.FC<RecommendedComicsProps> = ({ comicId })
           >
             <div className="relative aspect-[3/4] w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
               <Image
-                src={proxiedR2ImageUrl(comic.coverUrl || '') || 'https://placehold.co/300x400?text=No+Cover'}
+                src={proxiedR2ImageUrl(comic.coverUrl || comic.cover_url || '') || ROUTES.PLACEHOLDER_COVER}
+                onError={(e) => { e.currentTarget.removeAttribute('srcset'); e.currentTarget.src = ROUTES.PLACEHOLDER_COVER; }}
                 alt={comic.title}
                 width={300}
                 height={400}
