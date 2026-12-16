@@ -520,7 +520,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                 >
                   <button
                     onClick={toggleLanguage}
-                    className="w-full text-left px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
+                    className="w-full text-left px-4 py-2.5 min-h-[44px] text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
                   >
                     <Globe size={16} className="text-orange-500" />
                     <span>{language === "VI" ? "English (EN)" : "Tiếng Việt (VI)"}</span>
@@ -537,7 +537,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                     <Link
                       href={ROUTES.USER.PROFILE}
                       onClick={() => setIsMoreMenuOpen(false)}
-                      className="w-full text-left px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
+                      className="w-full text-left px-4 py-2.5 min-h-[44px] text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
                     >
                       <User size={16} className="text-slate-400" />
                       <span>{t("header_my_profile")}</span>
@@ -636,21 +636,10 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                             </div>
                           </div>
 
-                          {isStaffRole(role) && (
-                            <Link
-                              href={ROUTES.ADMIN.ROOT}
-                              onClick={() => setIsUserMenuOpen(false)}
-                              className="w-full text-left px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5 sm:hidden"
-                            >
-                              <LayoutDashboard size={15} />
-                              <span>{t("admin_dashboard")}</span>
-                            </Link>
-                          )}
-
                           <Link
                             href={ROUTES.USER.PROFILE}
                             onClick={() => setIsUserMenuOpen(false)}
-                            className="w-full text-left px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
+                            className="w-full text-left px-4 py-2.5 min-h-[44px] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
                           >
                             <User size={15} className="text-slate-400" />
                             <span>{t("header_my_profile")}</span>
@@ -659,7 +648,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                           <Link
                             href={ROUTES.USER.FAVORITES}
                             onClick={() => setIsUserMenuOpen(false)}
-                            className="w-full text-left px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
+                            className="w-full text-left px-4 py-2.5 min-h-[44px] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
                           >
                             <Bookmark size={15} className="text-slate-400" />
                             <span>{t("nav_bookmarks")}</span>
@@ -678,7 +667,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                                 toast.error(t("logout_failed"));
                               }
                             }}
-                            className="w-full text-left px-4 py-2 text-xs font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors flex items-center gap-2.5 cursor-pointer"
+                            className="w-full text-left px-4 py-2 min-h-[44px] text-xs font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors flex items-center gap-2.5 cursor-pointer"
                           >
                             <LogOut size={15} />
                             <span>{t("logout")}</span>
@@ -890,13 +879,13 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                       value={categoryFilter}
                       onChange={(e) => setCategoryFilter(e.target.value)}
                       placeholder={t("header_quick_search_categories_placeholder")}
-                      className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/60"
+                      className="w-full pl-8 pr-[52px] py-1.5 min-h-[44px] rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/60"
                     />
                     {categoryFilter && (
                       <button
                         type="button"
                         onClick={() => setCategoryFilter("")}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-600"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-slate-600"
                       >
                         <X size={12} />
                       </button>
@@ -925,7 +914,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                         setShowCategoryDropdown(false);
                         setCategoryFilter("");
                       }}
-                      className="group flex items-center justify-between p-2 rounded-xl border border-slate-100 dark:border-slate-800/80 bg-slate-50/60 dark:bg-slate-950/60 hover:bg-orange-500 hover:border-orange-500 dark:hover:bg-primary dark:hover:border-orange-500 transition-all cursor-pointer"
+                      className="group flex items-center justify-between p-2 min-h-[44px] rounded-xl border border-slate-100 dark:border-slate-800/80 bg-slate-50/60 dark:bg-slate-950/60 hover:bg-orange-500 hover:border-orange-500 dark:hover:bg-primary dark:hover:border-orange-500 transition-all cursor-pointer"
                     >
                       <span className="font-medium text-slate-700 dark:text-slate-200 group-hover:text-white truncate">
                         {cat.name}
@@ -1123,7 +1112,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                       key={`mob-cat-${cat.id || cat.name}`}
                       href={`/search?category=${encodeURIComponent(cat.name)}`}
                       onClick={() => setShowMobileMenu(false)}
-                      className="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:bg-orange-500 hover:text-white dark:hover:bg-orange-500 dark:hover:text-white transition-all truncate text-center"
+                      className="px-2.5 py-2 min-h-[44px] inline-flex items-center rounded-xl bg-slate-50 dark:bg-slate-900 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:bg-orange-500 hover:text-white dark:hover:bg-orange-500 dark:hover:text-white transition-all truncate text-center"
                     >
                       {cat.name}
                     </Link>
@@ -1216,7 +1205,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                     value={categoryFilter}
                     onChange={(e) => setCategoryFilter(e.target.value)}
                     placeholder={t("header_filter_categories_placeholder")}
-                    className="w-full pl-9 pr-12 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/60"
+                    className="w-full pl-9 pr-12 py-2 min-h-[44px] rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/60"
                   />
                   {categoryFilter && (
                     <button
@@ -1242,7 +1231,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                         setShowCategoryDropdown(false);
                         setCategoryFilter("");
                       }}
-                      className="p-3 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-orange-500 hover:text-white transition-all text-center truncate"
+                      className="p-3 min-h-[44px] flex items-center rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-orange-500 hover:text-white transition-all text-center truncate"
                     >
                       {cat.name}
                     </Link>

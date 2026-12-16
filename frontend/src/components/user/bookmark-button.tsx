@@ -28,7 +28,7 @@ export function BookmarkButton({ comicId, className = '' }: BookmarkButtonProps)
       aria-pressed={isBookmarked}
       onClick={toggle}
       className={cn(
-        'inline-flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-xs transition-all border-2',
+        'inline-flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-xl font-bold text-xs transition-all border-2',
         isBookmarked
           ? 'bg-amber-500 text-white border-amber-500 hover:bg-amber-600'
           : 'border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-amber-500 hover:text-amber-500',

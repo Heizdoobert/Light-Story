@@ -88,7 +88,7 @@ export const ComicDetailPageContent: React.FC<ComicDetailPageContentProps> = ({
         <div className="absolute top-4 left-4 sm:top-8 sm:left-8 z-10">
           <Link
             href={ROUTES.HOME}
-            className="flex items-center gap-2 px-4 py-2 bg-white/20 dark:bg-black/20 backdrop-blur-md rounded-full text-slate-800 dark:text-white font-semibold hover:bg-white/40 transition"
+            className="flex items-center gap-2 px-4 py-2 min-h-[44px] bg-white/20 dark:bg-black/20 backdrop-blur-md rounded-full text-slate-800 dark:text-white font-semibold hover:bg-white/40 transition"
           >
             <ArrowLeft size={18} /> {t("detail_back")}
           </Link>
@@ -195,7 +195,7 @@ export const ComicDetailPageContent: React.FC<ComicDetailPageContentProps> = ({
                       <Link
                         key={idx}
                         href={catObj ? `${ROUTES.GENRES}/${normalizeName(catObj.name)}` : `${ROUTES.SEARCH}?category=${encodeURIComponent(cat)}`}
-                        className="px-3 py-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-300 hover:border-primary hover:text-primary transition cursor-pointer"
+                        className="px-3 py-1 inline-flex items-center min-h-[44px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-300 hover:border-primary hover:text-primary transition cursor-pointer"
                       >
                         {cat}
                       </Link>
@@ -211,7 +211,7 @@ export const ComicDetailPageContent: React.FC<ComicDetailPageContentProps> = ({
                     <Link
                       key={idx}
                       href={`${ROUTES.SEARCH}?tag=${encodeURIComponent(tag)}`}
-                      className="px-3 py-1 bg-purple-50 dark:bg-purple-900/30 border border-purple-200 dark:border-purple-700 rounded-lg text-xs font-bold text-purple-700 dark:text-purple-300 hover:border-purple-500 hover:text-purple-500 transition cursor-pointer"
+                      className="px-3 py-1 inline-flex items-center min-h-[44px] bg-purple-50 dark:bg-purple-900/30 border border-purple-200 dark:border-purple-700 rounded-lg text-xs font-bold text-purple-700 dark:text-purple-300 hover:border-purple-500 hover:text-purple-500 transition cursor-pointer"
                     >
                       {tag}
                     </Link>

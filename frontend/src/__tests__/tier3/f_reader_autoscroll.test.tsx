@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { useState, useEffect, useRef } from 'react';
@@ -44,6 +46,16 @@ function AutoScrollReader() {
     </div>
   );
 }
+
+describe('reader toolbar 44px targets (source classes)', () => {
+  it('toolbar icon buttons, chapter trigger and toggle carry 44px classes', () => {
+    const src = readFileSync(path.join(process.cwd(), 'src/components/reader/ChapterReaderPageContent.tsx'), 'utf8');
+    const toolbar = src.slice(src.indexOf('overflow-x-auto'));
+    expect(toolbar).toContain('min-w-[44px]');
+    expect(toolbar).toContain('min-h-[44px]');
+    expect(src).toContain('overflow-x-auto');
+  });
+});
 
 describe('auto-scroll cancel on manual scroll', () => {
   beforeEach(() => {

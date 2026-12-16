@@ -144,14 +144,14 @@ export const HomePage: React.FC<HomePageProps> = ({
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 sm:gap-3">
                 <Link
                   href={ROUTES.COMIC_DETAIL(spotlight.id)}
-                  className="inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-white text-slate-900 text-xs sm:text-sm font-black shadow-lg hover:scale-105 transition-transform"
+                  className="inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2 sm:py-2.5 min-h-[44px] rounded-full bg-white text-slate-900 text-xs sm:text-sm font-black shadow-lg hover:scale-105 transition-transform"
                 >
                   <Play size={16} className="fill-current" />
                   {t("read_now")}
                 </Link>
                 <Link
                   href={ROUTES.SEARCH}
-                  className="inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-white/15 dark:bg-white/10 backdrop-blur text-white text-xs sm:text-sm font-bold hover:bg-white/25 transition-colors"
+                  className="inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2 sm:py-2.5 min-h-[44px] rounded-full bg-white/15 dark:bg-white/10 backdrop-blur text-white text-xs sm:text-sm font-bold hover:bg-white/25 transition-colors"
                 >
                   {t("view_all_comics")}
                 </Link>

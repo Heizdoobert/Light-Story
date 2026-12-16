@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { Header } from '@/components/navigation/Header';
@@ -92,5 +94,29 @@ describe('Header sub-nav demoted items keep accessible names (H1)', () => {
     expect(screen.getByRole('link', { name: 'nav_fanpage' })).toHaveAttribute('href', ROUTES.FANPAGE);
     expect(screen.getByRole('link', { name: 'nav_rankings' })).toHaveAttribute('href', `${ROUTES.SEARCH}?sort=most_viewed`);
     expect(screen.getByRole('link', { name: 'nav_search_comics' })).toHaveAttribute('href', ROUTES.SEARCH);
+  });
+});
+
+describe('drawer category chips 44px target (source classes)', () => {
+  it('chip class carries min-h-[44px]', () => {
+    const src = readFileSync(path.join(process.cwd(), 'src/components/navigation/Header.tsx'), 'utf8');
+    expect(src.split('\n').some((l) => l.includes('px-2.5 py-2 min-h-[44px]'))).toBe(true);
+  });
+});
+
+describe('sheet and megamenu tiles 44px target (source classes)', () => {
+  it('tile classes carry min-h-[44px]', () => {
+    const src = readFileSync(path.join(process.cwd(), 'src/components/navigation/Header.tsx'), 'utf8');
+    expect(src).toContain('p-3 min-h-[44px] flex items-center');
+    expect(src).toContain('justify-between p-2 min-h-[44px]');
+  });
+});
+
+describe('category filter inputs 44px target (source classes)', () => {
+  it('sheet/mega inputs and mega clear carry 44px classes', () => {
+    const src = readFileSync(path.join(process.cwd(), 'src/components/navigation/Header.tsx'), 'utf8');
+    expect(src).toContain('pl-9 pr-12 py-2 min-h-[44px]');
+    expect(src).toContain('pr-[52px] py-1.5 min-h-[44px]');
+    expect(src).toContain('right-2 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px]');
   });
 });

@@ -143,7 +143,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ role }) => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="absolute right-0 mt-3 w-[calc(100vw-32px)] sm:w-96 max-w-sm bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 z-50 overflow-hidden"
+            className="absolute right-0 mt-3 w-[calc(100vw-32px)] sm:w-96 max-w-sm bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 z-50 overflow-hidden max-sm:fixed max-sm:inset-x-4 max-sm:top-[185px] max-sm:w-auto max-sm:max-w-none max-sm:mt-0"
           >
             <div className="p-4 border-b border-slate-100 dark:border-white/10 flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -160,7 +160,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ role }) => {
                     type="button"
                     aria-label={t('mark_all_read')}
                     onClick={handleMarkAllRead}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-orange-600 hover:bg-orange-50 dark:hover:bg-[#000b13] dark:hover:text-accent transition-all text-xs font-bold flex items-center gap-1"
+                    className="p-1.5 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-orange-600 hover:bg-orange-50 dark:hover:bg-[#000b13] dark:hover:text-accent transition-all text-xs font-bold gap-1"
                     title={t('mark_all_read')}
                   >
                     <CheckCheck size={16} />
@@ -171,7 +171,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ role }) => {
                     type="button"
                     aria-label={t('clear_all')}
                     onClick={handleClearAll}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-[#000b13] dark:hover:text-accent transition-all text-xs font-bold"
+                    className="p-1.5 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-[#000b13] dark:hover:text-accent transition-all text-xs font-bold"
                     title={t('clear_all')}
                   >
                     <Trash2 size={16} />
