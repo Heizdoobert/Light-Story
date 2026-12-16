@@ -53,7 +53,7 @@ export const RecommendedComics: React.FC<RecommendedComicsProps> = ({ comicId })
                 height={400}
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
               />
-              <span className={`absolute top-2 left-2 px-1.5 py-0.5 rounded text-[9px] font-black uppercase shadow-sm ${getStatusStyles(comic.status)}`}>
+              <span className={`absolute top-2 left-2 px-1.5 py-0.5 rounded text-[11px] font-black uppercase shadow-sm ${getStatusStyles(comic.status)}`}>
                 {t(comic.status === "completed" ? "status_completed" : "status_ongoing")}
               </span>
             </div>
@@ -62,7 +62,7 @@ export const RecommendedComics: React.FC<RecommendedComicsProps> = ({ comicId })
               <h4 className="text-xs font-bold text-slate-900 dark:text-white line-clamp-1 group-hover:text-amber-500 transition-colors">
                 {comic.title}
               </h4>
-              <div className="mt-auto pt-2 flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400">
+              <div className="mt-auto pt-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
                 <span className="flex items-center gap-1">
                   <Eye className="w-3 h-3" />
                   {comic.viewCount || 0}

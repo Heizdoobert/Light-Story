@@ -41,7 +41,7 @@ export default function PublicFooter() {
                 <span className="font-extrabold text-xl tracking-tight text-slate-900 dark:text-white leading-none">
                   Light<span className="text-orange-500">Story</span>
                 </span>
-                <span className="text-[10px] text-slate-400 font-semibold tracking-wider uppercase mt-0.5">
+                <span className="text-[11px] text-slate-400 font-semibold tracking-wider uppercase mt-0.5">
                   Manga & Webtoon
                 </span>
               </div>

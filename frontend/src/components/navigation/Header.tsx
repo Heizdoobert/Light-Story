@@ -416,7 +416,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
               >
                 <div className="px-4 py-2 bg-slate-50 dark:bg-slate-950/80 border-b border-slate-100 dark:border-slate-800 text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center justify-between">
                   <span>{t("header_suggested_comics")}</span>
-                  <span className="text-[10px] text-orange-500 font-bold">{t("header_results_count").replace("{count}", String(searchResults.length))}</span>
+                  <span className="text-[11px] text-orange-500 font-bold">{t("header_results_count").replace("{count}", String(searchResults.length))}</span>
                 </div>
 
                 {isSearching && searchResults.length === 0 ? (
@@ -457,7 +457,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                             {comic.author || t("updating")}
                           </p>
                           {comic.status && (
-                            <span className="inline-block mt-1 px-1.5 py-0.5 rounded text-[9px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                            <span className="inline-block mt-1 px-1.5 py-0.5 rounded text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
                               {comic.status}
                             </span>
                           )}
@@ -600,7 +600,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                     <div className="text-sm font-bold text-slate-800 dark:text-white line-clamp-1 max-w-[130px]">
                       {profile?.full_name || user.email?.split("@")[0]}
                     </div>
-                    <div className="text-[10px] font-extrabold text-orange-500 uppercase tracking-wider">
+                    <div className="text-[11px] font-extrabold text-orange-500 uppercase tracking-wider">
                       {role}
                     </div>
                   </div>
@@ -638,7 +638,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                             <div className="text-xs font-bold text-slate-800 dark:text-white line-clamp-1">
                               {profile?.full_name || user.email?.split("@")[0]}
                             </div>
-                            <div className="text-[10px] font-bold text-orange-500 uppercase tracking-wider mt-0.5">
+                            <div className="text-[11px] font-bold text-orange-500 uppercase tracking-wider mt-0.5">
                               {role}
                             </div>
                           </div>
@@ -1001,7 +1001,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                     <div className="font-bold text-sm text-slate-800 dark:text-white line-clamp-1">
                       {profile?.full_name || user.email?.split("@")[0]}
                     </div>
-                    <div className="text-[10px] font-extrabold text-orange-500 uppercase tracking-wider mt-0.5">
+                    <div className="text-[11px] font-extrabold text-orange-500 uppercase tracking-wider mt-0.5">
                       {role}
                     </div>
                   </div>

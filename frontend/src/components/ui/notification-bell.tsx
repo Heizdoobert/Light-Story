@@ -172,7 +172,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ role }) => {
               <div className="flex items-center gap-2">
                 <h3 className="font-black text-sm text-slate-900 dark:text-white">{t('notifications')}</h3>
                 {unreadCount > 0 && (
-                  <span className="px-2 py-0.5 text-[10px] font-black bg-accent text-white rounded-full">
+                  <span className="px-2 py-0.5 text-[11px] font-black bg-accent text-white rounded-full">
                     {unreadCount} {t('unread')}
                   </span>
                 )}
@@ -235,7 +235,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ role }) => {
                         {!item.read && <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />}
                       </div>
                       <p className="text-xs mt-1 text-slate-600 dark:text-slate-300 line-clamp-2">{item.message}</p>
-                      <span className="text-[10px] font-medium text-slate-400 mt-1 block">{item.timestamp}</span>
+                      <span className="text-[11px] font-medium text-slate-400 mt-1 block">{item.timestamp}</span>
                     </div>
                   </button>
                 ))

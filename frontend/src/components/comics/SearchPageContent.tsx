@@ -288,7 +288,7 @@ export const SearchPageContent: React.FC<{
                       </div>
                       <div className="absolute top-1.5 right-1.5">
                         <span
-                          className={`px-1.5 py-0.5 rounded-md text-[8px] sm:text-[9px] font-black uppercase shadow-xs backdrop-blur-md ${getStatusStyles(comic.status)}`}
+                          className={`px-1.5 py-0.5 rounded-md text-[11px] font-black uppercase shadow-xs backdrop-blur-md ${getStatusStyles(comic.status)}`}
                         >
                           {t(comic.status === "completed" ? "status_completed" : "status_ongoing")}
                         </span>
@@ -298,7 +298,7 @@ export const SearchPageContent: React.FC<{
                           {normalizeTags(comic.tags).map((tag, i) => (
                             <span
                               key={i}
-                              className="px-1 py-0.5 rounded text-[7px] sm:text-[8px] font-bold bg-purple-500/80 text-white shadow-xs backdrop-blur-md"
+                              className="px-1 py-0.5 rounded text-[11px] font-bold bg-purple-500/80 text-white shadow-xs backdrop-blur-md"
                             >
                               {tag}
                             </span>
@@ -311,11 +311,11 @@ export const SearchPageContent: React.FC<{
                         {comic.title}
                       </h2>
                       <div className="flex items-center justify-between mt-1">
-                        <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400 whitespace-normal break-words [overflow-wrap:anywhere] line-clamp-1">
+                        <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 whitespace-normal break-words [overflow-wrap:anywhere] line-clamp-1">
                           {comic.author || t("updating")}
                         </div>
                         {comic.updated_at && (
-                          <div className="text-[9px] font-semibold text-slate-400 dark:text-slate-500 shrink-0">
+                          <div className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 shrink-0">
                             {new Date(comic.updated_at).toLocaleDateString(language.toLowerCase())}
                           </div>
                         )}
