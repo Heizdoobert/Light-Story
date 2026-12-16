@@ -79,10 +79,10 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ role }) => {
       }
     };
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsOpen(false);
-        triggerRef.current?.focus();
-      }
+      if (event.key !== 'Escape' || !isOpen) return;
+      event.stopPropagation();
+      setIsOpen(false);
+      triggerRef.current?.focus();
     };
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('keydown', handleEscape);
@@ -90,7 +90,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ role }) => {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleEscape);
     };
-  }, []);
+  }, [isOpen]);
 
   const handleToggle = () => {
     setIsOpen((prev) => !prev);

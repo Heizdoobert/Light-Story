@@ -75,6 +75,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
   const categoryDropdownRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const moreMenuRef = useRef<HTMLDivElement>(null);
+  const moreMenuTriggerRef = useRef<HTMLButtonElement>(null);
   const mobileDrawerRef = useRef<HTMLDivElement>(null);
   const categorySheetRef = useRef<HTMLDivElement>(null);
 
@@ -196,11 +197,16 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
     if (!showMobileMenu && !isMoreMenuOpen && !showCategoryDropdown && !isUserMenuOpen && !showResults) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        const wasMoreMenuOpen = isMoreMenuOpen;
+        const wasDrawerOpen = showMobileMenu;
         setShowMobileMenu(false);
         setIsMoreMenuOpen(false);
         setShowCategoryDropdown(false);
         setIsUserMenuOpen(false);
         setShowResults(false);
+        if (wasMoreMenuOpen && !wasDrawerOpen) {
+          moreMenuTriggerRef.current?.focus();
+        }
       }
     };
     window.addEventListener("keydown", onKey);
@@ -500,6 +506,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
           {/* More menu on mobile below md */}
           <div className="relative lg:hidden" ref={moreMenuRef}>
             <motion.button
+              ref={moreMenuTriggerRef}
               {...bounceClick}
               onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
               aria-label={t("header_more_menu")}
