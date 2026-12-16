@@ -52,6 +52,7 @@ describe('FilterMenu accessibility', () => {
   it('exposes category chips as toggle buttons with aria-pressed', async () => {
     render(<FilterMenu />);
     const actionChip = await screen.findByRole('button', { name: 'Action' });
+    expect(actionChip.className).toContain('min-h-[44px]');
     expect(actionChip).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(actionChip);
     expect(actionChip).toHaveAttribute('aria-pressed', 'true');
@@ -79,6 +80,26 @@ describe('FilterMenu accessibility', () => {
         screen.getByRole('button', { name: 'Sắp xếp theo Cũ nhất' }),
       ).toBeInTheDocument();
     });
+  });
+
+  it('clear controls and show-all have 44px targets', async () => {
+    apiState.get.mockResolvedValueOnce(
+      Array.from({ length: 13 }, (_, i) => ({ id: String(i + 1), name: `Cat${i + 1}` })),
+    );
+    render(<FilterMenu />);
+    const searchInput = await screen.findByPlaceholderText('Nhập từ khóa...');
+    fireEvent.change(searchInput, { target: { value: 'abc' } });
+    const clearSearch = screen.getByRole('button', { name: 'Xóa tìm kiếm' });
+    expect(clearSearch.className).toContain('min-h-[44px]');
+    expect(clearSearch.className).toContain('min-w-[44px]');
+    const chip = await screen.findByRole('button', { name: 'Cat1' });
+    fireEvent.click(chip);
+    const clearSelection = screen.getByRole('button', { name: /^Xóa$/ });
+    expect(clearSelection.className).toContain('min-h-[44px]');
+    expect(clearSelection.className).toContain('min-w-[44px]');
+    const showAll = screen.getByRole('button', { name: /Xem tất cả/ });
+    expect(showAll.className).toContain('min-h-[44px]');
+    expect(showAll.className).toContain('min-w-[44px]');
   });
 
   it('sort listbox supports arrow-key navigation and Enter selection', async () => {

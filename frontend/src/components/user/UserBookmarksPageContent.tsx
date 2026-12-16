@@ -88,7 +88,7 @@ export const UserBookmarksPageContent: React.FC = () => {
               />
               <div className="absolute top-1.5 right-1.5">
                 <span
-                  className={`px-1.5 py-0.5 rounded-md text-[8px] sm:text-[9px] font-black uppercase shadow-xs backdrop-blur-md ${getStatusStyles(comic.status)}`}
+                  className={`px-1.5 py-0.5 rounded-md text-[11px] font-black uppercase shadow-xs backdrop-blur-md ${getStatusStyles(comic.status)}`}
                 >
                   {t(comic.status === "completed" ? "status_completed" : "status_ongoing")}
                 </span>
@@ -99,7 +99,7 @@ export const UserBookmarksPageContent: React.FC = () => {
                 <h3 className="font-bold text-sm text-slate-900 dark:text-white line-clamp-1 group-hover:text-primary transition-colors">
                   {comic.title}
                 </h3>
-                <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">
                   {comic.author || t("updating")}
                 </p>
               </Link>

@@ -46,6 +46,9 @@ const nextConfig = {
     removeConsole:
       process.env.NODE_ENV === "production" ? { exclude: ["error"] } : false,
   },
+  async redirects() {
+    return [{ source: "/login", destination: "/auth/login", permanent: false }];
+  },
   allowedDevOrigins: ["http://127.0.0.1:3000", "http://localhost:3000"],
   experimental: {
     optimizePackageImports: [

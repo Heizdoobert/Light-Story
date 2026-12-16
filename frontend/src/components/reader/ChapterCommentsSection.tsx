@@ -165,14 +165,14 @@ export const ChapterCommentsSection: React.FC<ChapterCommentsSectionProps> = ({
                 value={authorName}
               onChange={(e) => setAuthorName(e.target.value)}
                 maxLength={40}
-                className="w-full px-3.5 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-orange-500 transition-colors max-w-xs"
+                className="w-full px-3.5 py-2 min-h-[44px] text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-orange-500 transition-colors max-w-xs"
               />
             </div>
 
             <button
               type="button"
               onClick={handleInsertSpoiler}
-              className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors self-start"
+              className="flex items-center gap-1.5 px-3 py-2 min-h-[44px] text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors self-start"
               title={t("comments_insert_spoiler_title")}
             >
               <EyeOff size={14} className="text-amber-500" />
@@ -203,7 +203,7 @@ export const ChapterCommentsSection: React.FC<ChapterCommentsSectionProps> = ({
               <button
                 type="submit"
                 disabled={isSubmitting || !inputText.trim()}
-                className="flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-bold rounded-xl bg-orange-500 hover:bg-orange-600 text-white transition-all shadow-sm hover:shadow disabled:opacity-40 disabled:cursor-not-allowed"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[44px] text-xs sm:text-sm font-bold rounded-xl bg-orange-500 hover:bg-orange-600 text-white transition-all shadow-sm hover:shadow disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <span>{t("comments_submit")}</span>
                 <Send size={14} />
@@ -239,7 +239,7 @@ export const ChapterCommentsSection: React.FC<ChapterCommentsSectionProps> = ({
                   type="button"
                   onClick={() => handleToggleLike(comment.id)}
                   aria-pressed={!!comment.liked}
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold transition-all ${
+                  className={`flex items-center gap-1 px-2.5 py-1 min-h-[44px] min-w-[44px] justify-center rounded-full text-xs font-semibold transition-all ${
                     comment.liked
                       ? "text-rose-500 bg-rose-50 dark:bg-rose-950/40"
                       : "text-slate-400 hover:text-rose-500 hover:bg-slate-50 dark:hover:bg-slate-800"

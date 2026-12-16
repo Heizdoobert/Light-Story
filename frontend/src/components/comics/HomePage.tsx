@@ -118,7 +118,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 />
             </Link>
             <div className="flex-1 text-center sm:text-left">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 dark:bg-white/10 backdrop-blur text-white text-[10px] font-black uppercase tracking-widest mb-3">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 dark:bg-white/10 backdrop-blur text-white text-[11px] font-black uppercase tracking-widest mb-3">
                 <Flame size={12} className="text-amber-300" />
                 {t("popular_comics")}
               </span>
@@ -135,7 +135,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 {spotlight.category?.slice(0, 3).map((c) => (
                   <span
                     key={c}
-                    className="px-2 py-0.5 rounded-full bg-white/15 dark:bg-white/10 text-[10px] font-bold"
+                    className="px-2 py-0.5 rounded-full bg-white/15 dark:bg-white/10 text-[11px] font-bold"
                   >
                     {c}
                   </span>
@@ -192,7 +192,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     <h3 className="font-bold text-xs text-white line-clamp-1 group-hover:text-accent transition-colors">
                       {comic.title}
                     </h3>
-                    <p className="text-[10px] text-slate-300 truncate">
+                    <p className="text-[11px] text-slate-300 truncate">
                       {chapterLabel(comic)}
                     </p>
                   </div>
@@ -239,7 +239,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     <h3 className="font-bold text-xs text-white line-clamp-1 group-hover:text-accent transition-colors">
                       {comic.title}
                     </h3>
-                    <p className="text-[10px] text-slate-300">
+                    <p className="text-[11px] text-slate-300">
                       {t("chapter")} {comic.chapterNumber}
                     </p>
                   </div>
@@ -308,7 +308,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                           {chapterLabel(comic)}
                         </span>
                         {comic.updated_at && (
-                          <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">
+                          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">
                             {new Date(comic.updated_at).toLocaleDateString(language.toLowerCase())}
                           </span>
                         )}
@@ -363,7 +363,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       <span className="font-semibold text-orange-600 dark:text-accent truncate max-w-[80%]">
                         {chapterLabel(comic)}
                       </span>
-                      <span className="text-[10px] text-slate-400 shrink-0 inline-flex items-center gap-0.5">
+                      <span className="text-[11px] text-slate-400 shrink-0 inline-flex items-center gap-0.5">
                         <Eye size={11} />
                         {(comic.viewCount || 0).toLocaleString()}
                       </span>
