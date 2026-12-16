@@ -89,6 +89,9 @@ describe('FilterMenu accessibility', () => {
     render(<FilterMenu />);
     const searchInput = await screen.findByPlaceholderText('Nhập từ khóa...');
     fireEvent.change(searchInput, { target: { value: 'abc' } });
+    const quickCategoryInput = screen.getByPlaceholderText('Tìm nhanh thể loại');
+    expect(quickCategoryInput.className).toContain('min-h-[44px]');
+    expect(quickCategoryInput.className).toContain('py-2.5');
     const clearSearch = screen.getByRole('button', { name: 'Xóa tìm kiếm' });
     expect(clearSearch.className).toContain('min-h-[44px]');
     expect(clearSearch.className).toContain('min-w-[44px]');
