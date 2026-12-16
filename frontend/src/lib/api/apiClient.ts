@@ -16,8 +16,6 @@ import { supabase } from '@/lib/supabase/client';
 import { getGatewayUrl } from '@/lib/utils/gateway-url';
 import { decodeJwtPayload } from '@/lib/utils/jwt';
 
-const BASE_URL = getGatewayUrl();
-
 // Tolerated error-envelope shapes across gateway/workers (superset of ApiResponse:
 // some workers return plain {message} or {error_description} instead of the envelope).
 type ErrorBody = {
@@ -83,6 +81,10 @@ async function request<T>(
   path: string,
   options: RequestInit = {},
 ): Promise<T> {
+  const baseUrl = getGatewayUrl();
+  if (!path.startsWith('/')) {
+    throw new TypeError('Gateway API paths must start with a slash.');
+  }
   const token = await getAccessToken();
   const headers = new Headers(options.headers);
   if (token) {
@@ -98,7 +100,7 @@ async function request<T>(
 
   let res: Response;
   try {
-    res = await fetch(`${BASE_URL}${path}`, {
+    res = await fetch(`${baseUrl}${path}`, {
       cache: 'no-store',
       ...options,
       headers,

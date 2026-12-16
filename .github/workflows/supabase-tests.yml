@@ -24,13 +24,13 @@ jobs:
       - name: Install Supabase CLI
         uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
-          version: latest
+          version: 3.4.0
 
       - name: Start Supabase Local Stack
         working-directory: backend-supabase
         timeout-minutes: 15
         run: |
-          supabase start -x studio,imgproxy,logflare,mailpit,analytics,vector,functions
+          supabase start -x studio,imgproxy,logflare,mailpit,vector,edge-runtime > /dev/null 2>&1
 
       - name: Run pgTAP SQL Tests
         working-directory: backend-supabase
@@ -51,19 +51,14 @@ jobs:
       - name: Run Node.js RLS Integration Tests
         run: |
           cd backend-supabase
-          # supabase test db stops non-DB services; restart them for the API
-          supabase start -x studio,imgproxy,logflare,mailpit,analytics,vector,functions -x studio,imgproxy,logflare,mailpit,analytics,vector > /dev/null 2>&1
-          # poll until the API is back up; ANON_KEY is empty while services are starting
           for _ in $(seq 1 30); do
-            eval "$(supabase status -o env 2>/dev/null)"
-            [ -n "${ANON_KEY:-}" ] && break
+            status_json=$(supabase status -o json 2>/dev/null) || status_json='{}'
+            if jq -e '[.API_URL, .ANON_KEY, .SERVICE_ROLE_KEY] | all(type == "string" and length > 0)' <<< "$status_json" >/dev/null; then
+              export SUPABASE_URL=$(jq -r .API_URL <<< "$status_json")
+              export SUPABASE_ANON_KEY=$(jq -r .ANON_KEY <<< "$status_json")
+              export SUPABASE_SERVICE_ROLE_KEY=$(jq -r .SERVICE_ROLE_KEY <<< "$status_json")
+              break
+            fi
             sleep 2
           done
-          if [ -z "${ANON_KEY:-}" ]; then
-            echo "::error::supabase status did not export ANON_KEY"
-            supabase status -o env
-            exit 1
-          fi
-          export SUPABASE_URL="$API_URL"
-          export SUPABASE_ANON_KEY="$ANON_KEY"
           node supabase/tests/rls-integration.test.js

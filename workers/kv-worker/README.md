@@ -58,6 +58,7 @@ Set via `wrangler.jsonc` `vars`, `.dev.vars` (local), or `wrangler secret put` (
 
 - `SUPABASE_URL`, `SUPABASE_ANON_KEY` — Supabase REST client credentials
 - `SUPABASE_JWKS_URL` — JWKS endpoint for JWT validation
+- `SUPABASE_JWT_ISSUER` — optional exact issuer URL when internal Supabase transport uses a different hostname
 - `ENC_KEY` — AES-256-GCM key for content field encryption (≥32 chars; generate with `openssl rand -base64 32`)
 - `USE_NEW_UNIFIED_GATEWAY` — feature flag (`true`; legacy 5-worker path is retired)
 - `CLOUDFLARE_ACCOUNT_ID` — set in `vars` for account-context operations
