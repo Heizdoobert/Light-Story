@@ -112,4 +112,4 @@ export function AuthFormShell({
 }
 
 export const authFooterLinkClass =
-  "text-slate-500 hover:text-primary transition-colors";
+  "min-h-[44px] inline-flex items-center text-slate-500 hover:text-primary transition-colors";

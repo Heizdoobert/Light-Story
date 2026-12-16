@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { LoginForm } from '@/components/auth/LoginForm';
-import { AuthFormShell, AuthField } from '@/components/auth/AuthFormShell';
+import { AuthFormShell, AuthField, authFooterLinkClass } from '@/components/auth/AuthFormShell';
 import { LogIn } from 'lucide-react';
 
 vi.mock('next/navigation', () => ({
@@ -70,4 +70,22 @@ describe('AuthFormShell single document scroller (H2)', () => {
     expect(screen.getByLabelText('Email').className).toContain('text-base');
   });
 
+});
+
+describe('Auth footer links meet 44px target (R1)', () => {
+  it('shared footer link class carries 44px height + inline-flex', () => {
+    expect(authFooterLinkClass).toContain('min-h-[44px]');
+    expect(authFooterLinkClass).toContain('inline-flex');
+    expect(authFooterLinkClass).toContain('items-center');
+  });
+
+  it('login footer links use the 44px target class', () => {
+    render(<LoginForm />);
+    for (const name of ['auth_register', 'auth_forgot_password']) {
+      const link = screen.getByRole('link', { name });
+      expect(link.className).toContain('min-h-[44px]');
+      expect(link.className).toContain('inline-flex');
+      expect(link.className).toContain('items-center');
+    }
+  });
 });
