@@ -26,14 +26,15 @@ export const QuickSearchModal: React.FC<Props> = ({ isOpen, onClose }) => {
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (isOpen) {
-      previousFocusRef.current = document.activeElement as HTMLElement;
-      setTimeout(() => inputRef.current?.focus(), 100);
-    }
+    if (!isOpen) return;
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    const timer = setTimeout(() => inputRef.current?.focus(), 100);
     return () => {
-      if (!isOpen && previousFocusRef.current) {
-        previousFocusRef.current.focus();
-        previousFocusRef.current = null;
+      clearTimeout(timer);
+      const previousFocus = previousFocusRef.current;
+      previousFocusRef.current = null;
+      if (previousFocus && previousFocus !== document.body && document.contains(previousFocus)) {
+        previousFocus.focus();
       }
     };
   }, [isOpen]);

@@ -49,6 +49,22 @@ describe('QuickSearchModal', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('restores focus to the trigger when closed via Escape', () => {
+    const trigger = document.createElement('button');
+    trigger.setAttribute('aria-label', 'open-search');
+    document.body.appendChild(trigger);
+    trigger.focus();
+    expect(document.activeElement).toBe(trigger);
+
+    const { rerender } = render(<QuickSearchModal isOpen={false} onClose={onClose} />);
+    rerender(<QuickSearchModal isOpen={true} onClose={onClose} />);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    rerender(<QuickSearchModal isOpen={false} onClose={onClose} />);
+    expect(document.activeElement).toBe(trigger);
+    trigger.remove();
+  });
+
   it('calls onClose when backdrop is clicked', () => {
     render(<QuickSearchModal isOpen={true} onClose={onClose} />);
     const backdrop = document.querySelector('.fixed.inset-0');
