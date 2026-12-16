@@ -13,6 +13,7 @@ import { fetchStoryById } from "@/services/comics/story.service";
 import { fetchChaptersByStoryId } from "@/services/comics/chapter.service";
 import { apiClient } from "@/lib/api/apiClient";
 import { QUERY_KEYS } from "@/lib/constants/query-keys";
+import { normalizeTags } from "@/lib/utils/tags";
 
 type ComicDetailProps = {
   initialComic?: Comic | null;
@@ -149,17 +150,7 @@ export function useComicDetailPresenter({
     }
   }
 
-  let tagArray: string[] = [];
-  if (comic?.tags) {
-    if (Array.isArray(comic.tags)) {
-      tagArray = comic.tags;
-    } else if (typeof comic.tags === "string") {
-      tagArray = (comic.tags as string)
-        .split(",")
-        .map((t) => t.trim())
-        .filter(Boolean);
-    }
-  }
+  const tagArray = normalizeTags(comic?.tags);
 
   return {
     comicId,

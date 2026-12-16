@@ -10,6 +10,7 @@ const ImageUploader = dynamic(() => import("@/components/admin/image-uploader"),
   ssr: false,
 });
 import { getR2ImageUrl } from "@/lib/utils/image-url";
+import { normalizeTags } from "@/lib/utils/tags";
 import { ROUTES } from "@/lib/constants/routes";
 import { useAdminComics } from "@/hooks/features/use-admin-comics";
 import { useAdminFormOptions } from "@/hooks/features/use-admin-form-options";
@@ -179,11 +180,11 @@ export default function AdminComicsPage() {
                       </span>
                     </td>
                     <td className="p-4">
-                      {comic.tags ? (
+                      {normalizeTags(comic.tags).length > 0 ? (
                         <div className="flex flex-wrap gap-1">
-                          {comic.tags.split(",").map((tag, i) => (
+                          {normalizeTags(comic.tags).map((tag, i) => (
                             <span key={i} className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-500/20 text-purple-400">
-                              {tag.trim()}
+                              {tag}
                             </span>
                           ))}
                         </div>
