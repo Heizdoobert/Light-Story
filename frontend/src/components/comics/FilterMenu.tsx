@@ -188,13 +188,13 @@ export const FilterMenu: React.FC<FilterMenuProps> = ({
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleApply()}
-            className="w-full pl-11 pr-10 py-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/50 rounded-2xl text-sm font-medium focus:ring-2 focus:ring-primary/50 outline-none transition-all text-slate-800 dark:text-white"
+            className="w-full pl-11 pr-14 py-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/50 rounded-2xl text-sm font-medium focus:ring-2 focus:ring-primary/50 outline-none transition-all text-slate-800 dark:text-white"
           />
           {searchInput && (
             <button
               onClick={() => setSearchInput("")}
               aria-label={t("filter_clear_search")}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-red-500 transition-colors"
+              className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-red-500 transition-colors"
             >
               <XCircle size={16} />
             </button>
@@ -212,7 +212,7 @@ export const FilterMenu: React.FC<FilterMenuProps> = ({
             {selectedCategories.size > 0 && (
               <button
                 onClick={clearCategories}
-                className="text-[10px] font-bold text-red-400 hover:text-red-500 transition-colors flex items-center gap-1"
+                className="text-[11px] font-bold text-red-400 hover:text-red-500 transition-colors flex items-center gap-1 min-h-[44px] min-w-[44px] px-2 justify-center"
               >
                 <X size={10} />
                 {t("clear_selection") || "Xóa"}
@@ -249,7 +249,7 @@ export const FilterMenu: React.FC<FilterMenuProps> = ({
                     aria-pressed={isSelected}
                     whileTap={{ scale: 0.95 }}
                     onClick={() => toggleCategory(catName)}
-                    className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-all ${
+                    className={`px-3 py-1.5 min-h-[44px] inline-flex items-center justify-center rounded-xl border text-xs font-bold transition-all ${
                       isSelected
                         ? "bg-blue-500/20 border-blue-500 text-blue-600 dark:text-blue-400 shadow-sm"
                         : "bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700/50 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600"
@@ -269,7 +269,7 @@ export const FilterMenu: React.FC<FilterMenuProps> = ({
           {hasMore && (
             <button
               onClick={() => setShowAllCategories(!showAllCategories)}
-              className="text-xs font-bold text-primary hover:underline flex items-center gap-1 ml-1"
+              className="text-xs font-bold text-primary hover:underline flex items-center gap-1 ml-1 min-h-[44px] min-w-[44px] px-2 justify-center"
             >
               {showAllCategories
                 ? t("show_less") || "Thu gọn"
