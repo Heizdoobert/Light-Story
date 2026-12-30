@@ -80,6 +80,8 @@ describe("Tier 1 System Update Suite", () => {
         /Chia sẻ cảm nghĩ của bạn về chương truyện này/i
       );
       const submitBtn = screen.getByRole("button", { name: /Gửi bình luận/i });
+      expect(nameInput.className).toContain("min-h-[44px]");
+      expect(submitBtn.className).toContain("min-h-[44px]");
 
       // Fill in comment
       fireEvent.change(nameInput, { target: { value: "Độc Giả Vip" } });
@@ -89,6 +91,10 @@ describe("Tier 1 System Update Suite", () => {
 
       // Submit
       fireEvent.click(submitBtn);
+
+      const likeBtn = screen.getAllByRole("button", { name: /Thích bình luận này/i })[0];
+      expect(likeBtn.className).toContain("min-h-[44px]");
+      expect(likeBtn.className).toContain("min-w-[44px]");
 
       // Verify new comment is displayed
       expect(screen.getByText("Độc Giả Vip")).toBeDefined();
@@ -111,6 +117,7 @@ describe("Tier 1 System Update Suite", () => {
       const spoilerInsertBtn = screen.getByRole("button", {
         name: /Chèn Spoiler/i,
       });
+      expect(spoilerInsertBtn.className).toContain("min-h-[44px]");
       const textArea = screen.getByPlaceholderText(
         /Chia sẻ cảm nghĩ của bạn về chương truyện này/i
       ) as HTMLTextAreaElement;

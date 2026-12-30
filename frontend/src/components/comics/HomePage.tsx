@@ -48,7 +48,7 @@ function SectionHeader({
       {link && (
         <Link
           href={link}
-          className="flex items-center gap-0.5 text-xs font-bold text-orange-500 hover:underline"
+          className="flex items-center gap-0.5 min-h-[44px] text-xs font-bold text-orange-500 hover:underline"
         >
           {linkLabel}
         </Link>
@@ -118,7 +118,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 />
             </Link>
             <div className="flex-1 text-center sm:text-left">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 dark:bg-white/10 backdrop-blur text-white text-[10px] font-black uppercase tracking-widest mb-3">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 dark:bg-white/10 backdrop-blur text-white text-[11px] font-black uppercase tracking-widest mb-3">
                 <Flame size={12} className="text-amber-300" />
                 {t("popular_comics")}
               </span>
@@ -135,7 +135,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 {spotlight.category?.slice(0, 3).map((c) => (
                   <span
                     key={c}
-                    className="px-2 py-0.5 rounded-full bg-white/15 dark:bg-white/10 text-[10px] font-bold"
+                    className="px-2 py-0.5 rounded-full bg-white/15 dark:bg-white/10 text-[11px] font-bold"
                   >
                     {c}
                   </span>
@@ -144,14 +144,14 @@ export const HomePage: React.FC<HomePageProps> = ({
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 sm:gap-3">
                 <Link
                   href={ROUTES.COMIC_DETAIL(spotlight.id)}
-                  className="inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-white text-slate-900 text-xs sm:text-sm font-black shadow-lg hover:scale-105 transition-transform"
+                  className="inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2 sm:py-2.5 min-h-[44px] rounded-full bg-white text-slate-900 text-xs sm:text-sm font-black shadow-lg hover:scale-105 transition-transform"
                 >
                   <Play size={16} className="fill-current" />
                   {t("read_now")}
                 </Link>
                 <Link
                   href={ROUTES.SEARCH}
-                  className="inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-white/15 dark:bg-white/10 backdrop-blur text-white text-xs sm:text-sm font-bold hover:bg-white/25 transition-colors"
+                  className="inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2 sm:py-2.5 min-h-[44px] rounded-full bg-white/15 dark:bg-white/10 backdrop-blur text-white text-xs sm:text-sm font-bold hover:bg-white/25 transition-colors"
                 >
                   {t("view_all_comics")}
                 </Link>
@@ -192,7 +192,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     <h3 className="font-bold text-xs text-white line-clamp-1 group-hover:text-accent transition-colors">
                       {comic.title}
                     </h3>
-                    <p className="text-[10px] text-slate-300 truncate">
+                    <p className="text-[11px] text-slate-300 truncate">
                       {chapterLabel(comic)}
                     </p>
                   </div>
@@ -239,7 +239,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     <h3 className="font-bold text-xs text-white line-clamp-1 group-hover:text-accent transition-colors">
                       {comic.title}
                     </h3>
-                    <p className="text-[10px] text-slate-300">
+                    <p className="text-[11px] text-slate-300">
                       {t("chapter")} {comic.chapterNumber}
                     </p>
                   </div>
@@ -308,7 +308,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                           {chapterLabel(comic)}
                         </span>
                         {comic.updated_at && (
-                          <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">
+                          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">
                             {new Date(comic.updated_at).toLocaleDateString(language.toLowerCase())}
                           </span>
                         )}
@@ -363,7 +363,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       <span className="font-semibold text-orange-600 dark:text-accent truncate max-w-[80%]">
                         {chapterLabel(comic)}
                       </span>
-                      <span className="text-[10px] text-slate-400 shrink-0 inline-flex items-center gap-0.5">
+                      <span className="text-[11px] text-slate-400 shrink-0 inline-flex items-center gap-0.5">
                         <Eye size={11} />
                         {(comic.viewCount || 0).toLocaleString()}
                       </span>

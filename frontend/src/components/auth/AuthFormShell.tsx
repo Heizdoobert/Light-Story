@@ -24,7 +24,7 @@ export function AuthField({
   const errorId = `${fieldId}-error`;
   return (
     <div>
-      <label htmlFor={fieldId} className="text-[10px] font-bold uppercase tracking-wide text-slate-400 ml-1">
+      <label htmlFor={fieldId} className="text-[11px] font-bold uppercase tracking-wide text-slate-400 ml-1">
         {label}
       </label>
       <div className="relative mt-2">
@@ -112,4 +112,4 @@ export function AuthFormShell({
 }
 
 export const authFooterLinkClass =
-  "text-slate-500 hover:text-primary transition-colors";
+  "min-h-[44px] inline-flex items-center text-slate-500 hover:text-primary transition-colors";

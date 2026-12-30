@@ -47,4 +47,24 @@ describe('parseChapterContent', () => {
     expect(parseChapterContent('').imageUrls).toEqual([]);
     expect(parseChapterContent(undefined).imageUrls).toEqual([]);
   });
+
+  it('ignores prose text content instead of treating it as an image URL', () => {
+    // Observed seeded shape: plain prose paragraphs. Feeding this downstream as
+    // an <img> src (via proxiedR2ImageUrl -> gateway media URL) crashed the
+    // reader with the next/image unconfigured-host error boundary.
+    const prose =
+      'Lâm Phong sinh ra trong một gia đình nông dân nghèo ở thôn nhỏ dưới chân núi Thanh Vân. Từ nhỏ, cậu đã mang trong mình một tia linh căn mỏng manh.\n\nMùa hạ năm ấy, khi cậu mười sáu tuổi, một vị tiên sư từ tông môn trên núi xuống thu đồ đệ.';
+    const result = parseChapterContent(prose);
+    expect(result.imageUrls).toEqual([]);
+    expect(result.isCbz).toBe(false);
+  });
+
+  it('keeps real image URLs and drops prose entries mixed into an array', () => {
+    const result = parseChapterContent([
+      'https://r2.test/a.webp',
+      'Một câu văn bình thường không phải URL',
+      'https://r2.test/b.webp',
+    ]);
+    expect(result.imageUrls).toEqual(['https://r2.test/a.webp', 'https://r2.test/b.webp']);
+  });
 });

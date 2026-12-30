@@ -5,6 +5,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { createComic, updateComic, deleteComic } from "@/lib/actions/comic.actions";
 import type { CreateComicInput } from "@/lib/schemas/comic";
 import { toast } from "sonner";
+import { normalizeTags } from "@/lib/utils/tags";
 
 export interface ComicItem {
   id: string;
@@ -14,7 +15,7 @@ export interface ComicItem {
   translator?: string;
   translator_id?: string | null;
   category?: string;
-  tags?: string;
+  tags?: string | string[];
   cover_url?: string | null;
   status: string;
   created_at: string;
@@ -95,7 +96,7 @@ export function useAdminComics() {
     setTranslator(comic.translator || "");
     setTranslatorId(comic.translator_id || "");
     setCategorySet(new Set(comic.category ? comic.category.split(",").map(c => c.trim()).filter(Boolean) : []));
-    setTagSet(new Set(comic.tags ? comic.tags.split(",").map(t => t.trim()).filter(Boolean) : []));
+    setTagSet(new Set(normalizeTags(comic.tags)));
     setDescription(comic.description || "");
     setStatus(comic.status || "published");
     setCoverUrl(comic.cover_url || "");

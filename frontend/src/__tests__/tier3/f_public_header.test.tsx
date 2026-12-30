@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { Header } from '@/components/navigation/Header';
@@ -115,6 +117,39 @@ describe('Header auth flow (public UI overhaul)', () => {
     expect(state.push).not.toHaveBeenCalled();
   });
 
+  it('more-menu language and profile rows meet 44px target height', async () => {
+    render(<Header />);
+    fireEvent.click(screen.getByRole('button', { name: 'header_more_menu' }));
+    const langBtn = await screen.findByRole('button', { name: /English \(EN\)/ });
+    expect(langBtn.className).toContain('min-h-[44px]');
+  });
+
+  it('more-menu profile row meets 44px target height when logged in', async () => {
+    state.loggedIn = true;
+    render(<Header />);
+    fireEvent.click(screen.getByRole('button', { name: 'header_more_menu' }));
+    const profile = await screen.findByRole('link', { name: 'header_my_profile' });
+    expect(profile.className).toContain('min-h-[44px]');
+  });
+
+  it('user-menu profile, favorites and logout rows meet 44px target height', async () => {
+    state.loggedIn = true;
+    render(<Header />);
+    fireEvent.click(screen.getByRole('button', { name: 'header_account_menu' }));
+    expect((await screen.findByRole('link', { name: 'header_my_profile' })).className).toContain('min-h-[44px]');
+    const fav = screen.getAllByRole('link', { name: 'nav_bookmarks' }).find((a) => a.getAttribute('href') === ROUTES.USER.FAVORITES);
+    expect(fav?.className).toContain('min-h-[44px]');
+    expect(screen.getByRole('button', { name: 'logout' }).className).toContain('min-h-[44px]');
+  });
+
+  it('notification panel anchors in viewport on mobile and header actions meet 44px', () => {
+    const src = readFileSync(path.join(process.cwd(), 'src/components/ui/notification-bell.tsx'), 'utf8');
+    expect(src).toContain('max-sm:fixed');
+    expect(src).toContain('max-sm:inset-x-4');
+    expect(src).toContain('min-w-[44px]');
+    expect(src).toContain('min-h-[44px]');
+  });
+
   it('mobile hamburger is named, exposes expanded state, and opens the drawer', async () => {
     render(<Header />);
     const hamburger = screen.getByRole('button', { name: 'header_open_menu' });
@@ -125,5 +160,20 @@ describe('Header auth flow (public UI overhaul)', () => {
     await waitFor(() => expect(hamburger).toHaveAttribute('aria-expanded', 'true'));
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveAttribute('id', 'mobile-nav-drawer');
+  });
+
+  it('Escape closes more-menu and refocuses its trigger (R4-D2)', async () => {
+    render(<Header />);
+    const trigger = screen.getByRole('button', { name: 'header_more_menu' });
+    fireEvent.click(trigger);
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'true'));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
+    expect(trigger).toHaveFocus();
+  });
+
+  it('sort options keep 44px target height (R6 guard)', () => {
+    const src = readFileSync(path.join(process.cwd(), 'src/components/comics/SortDropdown.tsx'), 'utf8');
+    expect(src).toContain('py-2.5 min-h-[44px]');
   });
 });

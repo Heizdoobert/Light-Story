@@ -122,6 +122,22 @@ describe('ComicDetailPageContent chapter ordering (regression guard)', () => {
     });
   });
 
+  it('Back, genre and tag links meet 44px target height', async () => {
+    state.comic = { ...comicFixture, category: ['Action'], tags: ['hot'] };
+    render(
+      <LanguageProvider>
+        <QueryClientProvider client={queryClient}>
+          <ComicDetailPageContent />
+        </QueryClientProvider>
+      </LanguageProvider>
+    );
+    await waitFor(() => {
+      expect(screen.getByText('Tr\u1edf v\u1ec1').closest('a')?.className).toContain('min-h-[44px]');
+      expect(screen.getByText('Action').closest('a')?.className).toContain('min-h-[44px]');
+      expect(screen.getByText('hot').closest('a')?.className).toContain('min-h-[44px]');
+    });
+  });
+
   it('server page queries chapters ordered by chapter_number ascending (hydration path)', () => {
     const page = readFileSync(
       path.join(process.cwd(), 'src/app/(public)/comics/[comicId]/page.tsx'),

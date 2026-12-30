@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { SearchPageContent } from '@/components/comics/SearchPageContent';
 import { ROUTES } from '@/lib/constants/routes';
 
-const state = vi.hoisted(() => ({ push: vi.fn(), keyword: '' }));
+const state = vi.hoisted(() => ({ push: vi.fn(), keyword: '', category: 'all' }));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: state.push }),
@@ -14,7 +14,7 @@ vi.mock('@/hooks/presenters/useSearchPresenter', () => ({
     language: 'VI' as const,
     t: (key: string) => key,
     keyword: state.keyword,
-    category: 'all',
+    category: state.category,
     currentPage: 1,
     comics: [],
     loading: false,
@@ -84,6 +84,19 @@ describe('SearchPageContent big input', () => {
   it('shows filter button', () => {
     render(<SearchPageContent />);
     expect(screen.getByText('filter_button')).toBeInTheDocument();
+  });
+
+  it('chip-remove button rect itself is 44px (R2, replaces C7 pseudo)', () => {
+    state.category = 'Action';
+    render(<SearchPageContent />);
+    const btn = screen.getByRole('button', { name: /search_remove_category/ });
+    expect(btn.className).toContain('min-w-[44px]');
+    expect(btn.className).toContain('min-h-[44px]');
+    expect(btn.className).toContain('-ml-[14px]');
+    expect(btn.className).toContain('-mr-4');
+    expect(btn.className).toContain('-my-4');
+    expect(btn.className).not.toContain('before:');
+    state.category = 'all';
   });
 
   it('filter button meets 44px target height (M4)', () => {

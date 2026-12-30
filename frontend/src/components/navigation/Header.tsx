@@ -75,6 +75,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
   const categoryDropdownRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const moreMenuRef = useRef<HTMLDivElement>(null);
+  const moreMenuTriggerRef = useRef<HTMLButtonElement>(null);
   const mobileDrawerRef = useRef<HTMLDivElement>(null);
   const categorySheetRef = useRef<HTMLDivElement>(null);
 
@@ -196,11 +197,16 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
     if (!showMobileMenu && !isMoreMenuOpen && !showCategoryDropdown && !isUserMenuOpen && !showResults) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        const wasMoreMenuOpen = isMoreMenuOpen;
+        const wasDrawerOpen = showMobileMenu;
         setShowMobileMenu(false);
         setIsMoreMenuOpen(false);
         setShowCategoryDropdown(false);
         setIsUserMenuOpen(false);
         setShowResults(false);
+        if (wasMoreMenuOpen && !wasDrawerOpen) {
+          moreMenuTriggerRef.current?.focus();
+        }
       }
     };
     window.addEventListener("keydown", onKey);
@@ -321,7 +327,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
           <Link
             href="/"
             aria-label="LightStory"
-            className="flex items-center gap-2.5 hover:opacity-95 transition-opacity cursor-pointer outline-none min-w-0 sm:shrink-0 group"
+            className="flex items-center gap-2.5 hover:opacity-95 transition-opacity cursor-pointer outline-none min-w-[44px] min-h-[44px] sm:shrink-0 group"
           >
             <div className="w-10 h-10 sm:w-11 sm:h-11 bg-gradient-to-tr from-orange-500 via-orange-600 to-amber-500 rounded-2xl flex shrink-0 items-center justify-center text-white font-extrabold text-lg shadow-sm shadow-orange-500/25 group-hover:scale-105 transition-transform">
               L
@@ -379,7 +385,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                     setShowResults(false);
                     searchInputRef.current?.focus();
                   }}
-                  className="absolute right-14 p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  className="absolute right-14 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                   aria-label={t("filter_clear_search")}
                 >
                   <X size={16} />
@@ -390,7 +396,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
               <button
                 type="submit"
                 aria-label={t("search")}
-                className="absolute right-2 px-3.5 py-2 bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white rounded-full transition-all flex items-center justify-center shrink-0 shadow-sm shadow-orange-500/20 cursor-pointer"
+                className="absolute right-2 min-w-[44px] min-h-[44px] px-3.5 py-2 bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white rounded-full transition-all flex items-center justify-center shrink-0 shadow-sm shadow-orange-500/20 cursor-pointer"
                 title={t("search")}
               >
                 {isSearching ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />}
@@ -410,7 +416,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
               >
                 <div className="px-4 py-2 bg-slate-50 dark:bg-slate-950/80 border-b border-slate-100 dark:border-slate-800 text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center justify-between">
                   <span>{t("header_suggested_comics")}</span>
-                  <span className="text-[10px] text-orange-500 font-bold">{t("header_results_count").replace("{count}", String(searchResults.length))}</span>
+                  <span className="text-[11px] text-orange-500 font-bold">{t("header_results_count").replace("{count}", String(searchResults.length))}</span>
                 </div>
 
                 {isSearching && searchResults.length === 0 ? (
@@ -451,7 +457,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                             {comic.author || t("updating")}
                           </p>
                           {comic.status && (
-                            <span className="inline-block mt-1 px-1.5 py-0.5 rounded text-[9px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                            <span className="inline-block mt-1 px-1.5 py-0.5 rounded text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
                               {comic.status}
                             </span>
                           )}
@@ -491,15 +497,16 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
               {...bounceClick}
               onClick={() => (onLoginClick ? onLoginClick() : router.push(ROUTES.LOGIN))}
               aria-label={t("login")}
-              className="md:hidden min-w-[46px] min-h-[46px] flex items-center justify-center rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 text-white shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+              className="lg:hidden min-w-[46px] min-h-[46px] flex items-center justify-center rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 text-white shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
             >
               <LogIn size={20} />
             </motion.button>
           )}
 
           {/* More menu on mobile below md */}
-          <div className="relative md:hidden" ref={moreMenuRef}>
+          <div className="relative lg:hidden" ref={moreMenuRef}>
             <motion.button
+              ref={moreMenuTriggerRef}
               {...bounceClick}
               onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
               aria-label={t("header_more_menu")}
@@ -520,7 +527,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                 >
                   <button
                     onClick={toggleLanguage}
-                    className="w-full text-left px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
+                    className="w-full text-left px-4 py-2.5 min-h-[44px] text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
                   >
                     <Globe size={16} className="text-orange-500" />
                     <span>{language === "VI" ? "English (EN)" : "Tiếng Việt (VI)"}</span>
@@ -537,7 +544,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                     <Link
                       href={ROUTES.USER.PROFILE}
                       onClick={() => setIsMoreMenuOpen(false)}
-                      className="w-full text-left px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
+                      className="w-full text-left px-4 py-2.5 min-h-[44px] text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
                     >
                       <User size={16} className="text-slate-400" />
                       <span>{t("header_my_profile")}</span>
@@ -560,7 +567,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
           </div>
 
           {/* Desktop inline controls */}
-          <div className="hidden md:flex items-center gap-2.5 sm:gap-3.5">
+          <div className="hidden lg:flex items-center gap-2.5 sm:gap-3.5">
             {/* Language Switcher */}
             <motion.button
               {...bounceClick}
@@ -593,7 +600,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                     <div className="text-sm font-bold text-slate-800 dark:text-white line-clamp-1 max-w-[130px]">
                       {profile?.full_name || user.email?.split("@")[0]}
                     </div>
-                    <div className="text-[10px] font-extrabold text-orange-500 uppercase tracking-wider">
+                    <div className="text-[11px] font-extrabold text-orange-500 uppercase tracking-wider">
                       {role}
                     </div>
                   </div>
@@ -631,26 +638,15 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                             <div className="text-xs font-bold text-slate-800 dark:text-white line-clamp-1">
                               {profile?.full_name || user.email?.split("@")[0]}
                             </div>
-                            <div className="text-[10px] font-bold text-orange-500 uppercase tracking-wider mt-0.5">
+                            <div className="text-[11px] font-bold text-orange-500 uppercase tracking-wider mt-0.5">
                               {role}
                             </div>
                           </div>
 
-                          {isStaffRole(role) && (
-                            <Link
-                              href={ROUTES.ADMIN.ROOT}
-                              onClick={() => setIsUserMenuOpen(false)}
-                              className="w-full text-left px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5 sm:hidden"
-                            >
-                              <LayoutDashboard size={15} />
-                              <span>{t("admin_dashboard")}</span>
-                            </Link>
-                          )}
-
                           <Link
                             href={ROUTES.USER.PROFILE}
                             onClick={() => setIsUserMenuOpen(false)}
-                            className="w-full text-left px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
+                            className="w-full text-left px-4 py-2.5 min-h-[44px] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
                           >
                             <User size={15} className="text-slate-400" />
                             <span>{t("header_my_profile")}</span>
@@ -659,7 +655,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                           <Link
                             href={ROUTES.USER.FAVORITES}
                             onClick={() => setIsUserMenuOpen(false)}
-                            className="w-full text-left px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
+                            className="w-full text-left px-4 py-2.5 min-h-[44px] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2.5"
                           >
                             <Bookmark size={15} className="text-slate-400" />
                             <span>{t("nav_bookmarks")}</span>
@@ -678,7 +674,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                                 toast.error(t("logout_failed"));
                               }
                             }}
-                            className="w-full text-left px-4 py-2 text-xs font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors flex items-center gap-2.5 cursor-pointer"
+                            className="w-full text-left px-4 py-2 min-h-[44px] text-xs font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors flex items-center gap-2.5 cursor-pointer"
                           >
                             <LogOut size={15} />
                             <span>{t("logout")}</span>
@@ -709,7 +705,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
         className="relative bg-slate-50/90 dark:bg-slate-900/90 backdrop-blur-xs text-slate-700 dark:text-slate-200 border-t border-slate-200/80 dark:border-slate-800/80 px-4 sm:px-6 lg:px-12 transition-colors min-h-[54px] sm:min-h-[60px] flex items-center"
         ref={categoryDropdownRef}
       >
-        <div className="w-full flex items-center justify-start md:justify-center gap-1.5 sm:gap-2.5 overflow-x-auto no-scrollbar font-bold text-xs sm:text-sm tracking-wide py-1 sm:py-2 scroll-smooth">
+        <div className="w-full flex items-center justify-start min-[1440px]:justify-center gap-1.5 sm:gap-2.5 overflow-x-auto no-scrollbar font-bold text-xs sm:text-sm tracking-wide py-1 sm:py-2 scroll-smooth">
           {/* Trang chủ */}
           <Link
             href="/"
@@ -780,6 +776,8 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
           <Link
             href={ROUTES.SEARCH}
             aria-current={isNavActive(ROUTES.SEARCH) ? "page" : undefined}
+            aria-label={t("nav_search_comics")}
+            title={t("nav_search_comics")}
             className={`flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 min-h-[44px] rounded-xl transition-all shrink-0 ${
               isNavActive(ROUTES.SEARCH)
                 ? "bg-orange-500 text-white shadow-xs font-bold"
@@ -787,7 +785,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
             }`}
           >
             <Search size={17} />
-            <span>{t("nav_search_comics")}</span>
+            <span className="hidden sm:inline">{t("nav_search_comics")}</span>
           </Link>
 
           {/* THEO DÕI */}
@@ -856,7 +854,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
         </div>
 
         {/* Right scroll fade hint for mobile */}
-        <div className="absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-slate-50 dark:from-slate-900 to-transparent pointer-events-none md:hidden" />
+        <div className="absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-slate-50 dark:from-slate-900 to-transparent pointer-events-none min-[1440px]:hidden" />
 
         {/* Category Dropdown (Mobile Full-Height Bottom Sheet & Desktop Megamenu Popover) */}
         <AnimatePresence>
@@ -888,13 +886,13 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                       value={categoryFilter}
                       onChange={(e) => setCategoryFilter(e.target.value)}
                       placeholder={t("header_quick_search_categories_placeholder")}
-                      className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/60"
+                      className="w-full pl-8 pr-[52px] py-1.5 min-h-[44px] rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/60"
                     />
                     {categoryFilter && (
                       <button
                         type="button"
                         onClick={() => setCategoryFilter("")}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-600"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-slate-600"
                       >
                         <X size={12} />
                       </button>
@@ -907,7 +905,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                       setShowCategoryDropdown(false);
                       setCategoryFilter("");
                     }}
-                    className="px-3.5 py-1.5 bg-orange-50 dark:bg-slate-800 text-orange-600 dark:text-orange-400 rounded-full font-bold text-xs hover:bg-orange-500 hover:text-white dark:hover:bg-primary dark:hover:text-white transition-all shrink-0"
+                    className="inline-flex items-center px-3.5 py-1.5 min-h-[44px] bg-orange-50 dark:bg-slate-800 text-orange-600 dark:text-orange-400 rounded-full font-bold text-xs hover:bg-orange-500 hover:text-white dark:hover:bg-primary dark:hover:text-white transition-all shrink-0"
                   >
                     {t("see_all")} »
                   </Link>
@@ -923,7 +921,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                         setShowCategoryDropdown(false);
                         setCategoryFilter("");
                       }}
-                      className="group flex items-center justify-between p-2 rounded-xl border border-slate-100 dark:border-slate-800/80 bg-slate-50/60 dark:bg-slate-950/60 hover:bg-orange-500 hover:border-orange-500 dark:hover:bg-primary dark:hover:border-orange-500 transition-all cursor-pointer"
+                      className="group flex items-center justify-between p-2 min-h-[44px] rounded-xl border border-slate-100 dark:border-slate-800/80 bg-slate-50/60 dark:bg-slate-950/60 hover:bg-orange-500 hover:border-orange-500 dark:hover:bg-primary dark:hover:border-orange-500 transition-all cursor-pointer"
                     >
                       <span className="font-medium text-slate-700 dark:text-slate-200 group-hover:text-white truncate">
                         {cat.name}
@@ -977,7 +975,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
               <button
                 onClick={() => setShowMobileMenu(false)}
                 aria-label={t("header_close_menu")}
-                className="p-2 bg-slate-100 dark:bg-slate-900 text-slate-500 hover:text-rose-500 rounded-xl transition-colors cursor-pointer"
+                className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center bg-slate-100 dark:bg-slate-900 text-slate-500 hover:text-rose-500 rounded-xl transition-colors cursor-pointer"
               >
                 <X size={18} />
               </button>
@@ -1003,7 +1001,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                     <div className="font-bold text-sm text-slate-800 dark:text-white line-clamp-1">
                       {profile?.full_name || user.email?.split("@")[0]}
                     </div>
-                    <div className="text-[10px] font-extrabold text-orange-500 uppercase tracking-wider mt-0.5">
+                    <div className="text-[11px] font-extrabold text-orange-500 uppercase tracking-wider mt-0.5">
                       {role}
                     </div>
                   </div>
@@ -1018,7 +1016,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                         toast.error(t("logout_failed"));
                       }
                     }}
-                    className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white transition-colors cursor-pointer"
+                    className="p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white transition-colors cursor-pointer"
                     aria-label={t("logout")}
                     title={t("logout")}
                   >
@@ -1053,7 +1051,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                 <Link
                   href={ROUTES.HOME}
                   onClick={() => setShowMobileMenu(false)}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 font-semibold text-xs text-slate-700 dark:text-slate-200 transition-colors"
+                  className="flex items-center gap-3 px-3 py-2.5 min-h-[44px] rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 font-semibold text-xs text-slate-700 dark:text-slate-200 transition-colors"
                 >
                   <Home size={18} className="text-orange-500" />
                   <span>{t("nav_home")}</span>
@@ -1061,7 +1059,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                 <Link
                   href={`${ROUTES.SEARCH}?sort=most_viewed`}
                   onClick={() => setShowMobileMenu(false)}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 font-semibold text-xs text-slate-700 dark:text-slate-200 transition-colors"
+                  className="flex items-center gap-3 px-3 py-2.5 min-h-[44px] rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 font-semibold text-xs text-slate-700 dark:text-slate-200 transition-colors"
                 >
                   <BarChart2 size={18} className="text-amber-500" />
                   <span>{t("nav_rankings")}</span>
@@ -1069,7 +1067,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                 <Link
                   href={ROUTES.SEARCH}
                   onClick={() => setShowMobileMenu(false)}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 font-semibold text-xs text-slate-700 dark:text-slate-200 transition-colors"
+                  className="flex items-center gap-3 px-3 py-2.5 min-h-[44px] rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 font-semibold text-xs text-slate-700 dark:text-slate-200 transition-colors"
                 >
                   <Search size={18} className="text-sky-500" />
                   <span>{t("nav_search_comics")}</span>
@@ -1077,7 +1075,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                 <Link
                   href={ROUTES.GENRES}
                   onClick={() => setShowMobileMenu(false)}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 font-semibold text-xs text-slate-700 dark:text-slate-200 transition-colors"
+                  className="flex items-center gap-3 px-3 py-2.5 min-h-[44px] rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 font-semibold text-xs text-slate-700 dark:text-slate-200 transition-colors"
                 >
                   <Tag size={18} className="text-emerald-500" />
                   <span>{t("category_list_title")}</span>
@@ -1085,7 +1083,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                 <Link
                   href={ROUTES.USER.FAVORITES}
                   onClick={() => setShowMobileMenu(false)}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 font-semibold text-xs text-slate-700 dark:text-slate-200 transition-colors"
+                  className="flex items-center gap-3 px-3 py-2.5 min-h-[44px] rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 font-semibold text-xs text-slate-700 dark:text-slate-200 transition-colors"
                 >
                   <Bookmark size={18} className="text-rose-500" />
                   <span>{t("nav_bookmarks")}</span>
@@ -1093,7 +1091,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                 <Link
                   href={ROUTES.USER.PROFILE}
                   onClick={() => setShowMobileMenu(false)}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 font-semibold text-xs text-slate-700 dark:text-slate-200 transition-colors"
+                  className="flex items-center gap-3 px-3 py-2.5 min-h-[44px] rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 font-semibold text-xs text-slate-700 dark:text-slate-200 transition-colors"
                 >
                   <User size={18} className="text-indigo-500" />
                   <span>{t("header_profile_title")}</span>
@@ -1102,7 +1100,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                   <Link
                     href={ROUTES.ADMIN.ROOT}
                     onClick={() => setShowMobileMenu(false)}
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-orange-500/10 text-orange-600 dark:text-orange-400 font-bold text-xs transition-colors"
+                    className="flex items-center gap-3 px-3 py-2.5 min-h-[44px] rounded-xl bg-orange-500/10 text-orange-600 dark:text-orange-400 font-bold text-xs transition-colors"
                   >
                     <LayoutDashboard size={18} />
                     <span>{t("admin_dashboard")}</span>
@@ -1121,7 +1119,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                       key={`mob-cat-${cat.id || cat.name}`}
                       href={`/search?category=${encodeURIComponent(cat.name)}`}
                       onClick={() => setShowMobileMenu(false)}
-                      className="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:bg-orange-500 hover:text-white dark:hover:bg-orange-500 dark:hover:text-white transition-all truncate text-center"
+                      className="px-2.5 py-2 min-h-[44px] inline-flex items-center rounded-xl bg-slate-50 dark:bg-slate-900 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:bg-orange-500 hover:text-white dark:hover:bg-orange-500 dark:hover:text-white transition-all truncate text-center"
                     >
                       {cat.name}
                     </Link>
@@ -1135,7 +1133,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
               <button
                 onClick={toggleLanguage}
                 aria-label={language === "VI" ? t("header_switch_to_english") : t("header_switch_to_vietnamese")}
-                className="flex-1 flex items-center justify-center gap-2 p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-orange-500 hover:text-white transition-all cursor-pointer"
+                className="flex-1 flex items-center justify-center gap-2 p-2.5 min-h-[44px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-orange-500 hover:text-white transition-all cursor-pointer"
               >
                 <Globe size={14} className="text-orange-500" />
                 <span>{language === "VI" ? "Tiếng Việt" : "English"}</span>
@@ -1143,7 +1141,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
               <button
                 onClick={toggleTheme}
                 aria-label={theme === "light" ? t("header_switch_to_dark") : t("header_switch_to_light")}
-                className="flex-1 flex items-center justify-center gap-2 p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-orange-500 hover:text-white transition-all cursor-pointer"
+                className="flex-1 flex items-center justify-center gap-2 p-2.5 min-h-[44px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-orange-500 hover:text-white transition-all cursor-pointer"
               >
                 {theme === "light" ? <Moon size={14} /> : <Sun size={14} className="text-amber-400" />}
                 <span>{theme === "light" ? "Giao diện Tối" : "Giao diện Sáng"}</span>
@@ -1199,7 +1197,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                       setShowCategoryDropdown(false);
                       setCategoryFilter("");
                     }}
-                    className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-rose-500 cursor-pointer"
+                    className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-rose-500 cursor-pointer"
                     aria-label={t("header_close_categories")}
                   >
                     <X size={18} />
@@ -1214,14 +1212,14 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                     value={categoryFilter}
                     onChange={(e) => setCategoryFilter(e.target.value)}
                     placeholder={t("header_filter_categories_placeholder")}
-                    className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/60"
+                    className="w-full pl-9 pr-12 py-2 min-h-[44px] rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/60"
                   />
                   {categoryFilter && (
                     <button
                       type="button"
                       aria-label={t("header_clear_category")}
                       onClick={() => setCategoryFilter("")}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400"
                     >
                       <X size={13} />
                     </button>
@@ -1240,7 +1238,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoginClick }) => {
                         setShowCategoryDropdown(false);
                         setCategoryFilter("");
                       }}
-                      className="p-3 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-orange-500 hover:text-white transition-all text-center truncate"
+                      className="p-3 min-h-[44px] flex items-center rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-orange-500 hover:text-white transition-all text-center truncate"
                     >
                       {cat.name}
                     </Link>

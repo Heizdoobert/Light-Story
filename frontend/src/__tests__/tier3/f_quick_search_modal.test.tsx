@@ -49,6 +49,22 @@ describe('QuickSearchModal', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('restores focus to the trigger when closed via Escape', () => {
+    const trigger = document.createElement('button');
+    trigger.setAttribute('aria-label', 'open-search');
+    document.body.appendChild(trigger);
+    trigger.focus();
+    expect(document.activeElement).toBe(trigger);
+
+    const { rerender } = render(<QuickSearchModal isOpen={false} onClose={onClose} />);
+    rerender(<QuickSearchModal isOpen={true} onClose={onClose} />);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    rerender(<QuickSearchModal isOpen={false} onClose={onClose} />);
+    expect(document.activeElement).toBe(trigger);
+    trigger.remove();
+  });
+
   it('calls onClose when backdrop is clicked', () => {
     render(<QuickSearchModal isOpen={true} onClose={onClose} />);
     const backdrop = document.querySelector('.fixed.inset-0');
@@ -87,5 +103,17 @@ describe('QuickSearchModal', () => {
   it('shows quick_search_placeholder text', () => {
     render(<QuickSearchModal isOpen={true} onClose={onClose} />);
     expect(screen.getByText('quick_search_placeholder')).toBeInTheDocument();
+  });
+
+  it('close button meets 44px target (R5)', () => {
+    render(<QuickSearchModal isOpen={true} onClose={onClose} />);
+    const close = screen.getByRole('button', { name: 'close' });
+    expect(close.className).toContain('min-w-[44px]');
+    expect(close.className).toContain('min-h-[44px]');
+  });
+
+  it('input reserves space for the 44px close button (R5)', () => {
+    render(<QuickSearchModal isOpen={true} onClose={onClose} />);
+    expect(screen.getByRole('textbox').className).toContain('pr-14');
   });
 });

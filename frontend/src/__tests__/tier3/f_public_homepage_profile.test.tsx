@@ -102,6 +102,36 @@ describe('HomePage redesign (modern vibrant)', () => {
     expect(screen.getAllByText('Chapter Five').length).toBeGreaterThan(0);
   });
 
+  it('see-all links meet 44px target height (C5)', () => {
+    render(
+      <HomePage
+        initialComics={[comic]}
+        initialTrending={[comic]}
+        initialLatestChapters={{ c1: chapter }}
+        hydrated
+      />,
+    );
+    const anchors = screen.getAllByText('view_all_comics').map((el) => el.closest('a')).filter(Boolean) as HTMLAnchorElement[];
+    const seeAll = anchors.filter((a) => a.className.includes('gap-0.5'));
+    expect(seeAll.length).toBeGreaterThan(0);
+    for (const a of seeAll) expect(a.className).toContain('min-h-[44px]');
+  });
+
+  it('hero Read now and View all comics meet 44px target height', () => {
+    render(
+      <HomePage
+        initialComics={[comic]}
+        initialTrending={[comic]}
+        initialLatestChapters={{ c1: chapter }}
+        hydrated
+      />,
+    );
+    const readNow = screen.getByText('read_now').closest('a');
+    expect(readNow?.className).toContain('min-h-[44px]');
+    const viewAllHero = screen.getAllByText('view_all_comics').map((el) => el.closest('a')).filter(Boolean).find((a) => a?.className.includes('backdrop-blur'));
+    expect(viewAllHero?.className).toContain('min-h-[44px]');
+  });
+
   it('renders no emoji anywhere in the visible text', () => {
     render(
       <HomePage

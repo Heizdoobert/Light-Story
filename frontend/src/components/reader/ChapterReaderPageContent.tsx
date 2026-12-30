@@ -287,7 +287,7 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
       <div className="max-w-4xl mx-auto w-full px-4 py-8 text-center flex-shrink-0">
         <Link
           href={ROUTES.COMIC_DETAIL(comicId)}
-          className="inline-block text-xl sm:text-2xl font-black text-slate-900 dark:text-white hover:text-primary transition-colors mb-2"
+          className="inline-flex items-center min-h-[44px] text-xl sm:text-2xl font-black text-slate-900 dark:text-white hover:text-primary transition-colors mb-2"
         >
           <h1 className="inline">{comic?.title || "Tên Truyện Đang Cập Nhật"}</h1>
         </Link>
@@ -467,10 +467,10 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
         inert={!showToolbar}
       >
         <div className="pointer-events-auto bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-slate-200/80 dark:border-slate-800 px-3 py-2 sm:py-2.5 pb-safe shadow-[0_-10px_30px_rgba(0,0,0,0.08)] dark:shadow-2xl transition-colors">
-          <div className="max-w-[700px] mx-auto flex items-center justify-between gap-2">
+          <div className="max-w-[700px] mx-auto flex items-center justify-start overflow-x-auto gap-2 pb-1">
             <Link
               href={ROUTES.HOME}
-              className="p-2.5 sm:p-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition-all flex-shrink-0"
+              className="p-2.5 sm:p-3 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition-all flex-shrink-0"
               title={t("reader_home")}
               aria-label={t("reader_home")}
             >
@@ -479,7 +479,7 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
 
             <button
               onClick={toggleTheme}
-              className="p-2.5 sm:p-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition-all flex-shrink-0"
+              className="p-2.5 sm:p-3 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition-all flex-shrink-0"
               title={theme === "dark" ? t("reader_theme_light") : t("reader_theme_dark")}
               aria-label={theme === "dark" ? t("reader_theme_light") : t("reader_theme_dark")}
               aria-pressed={theme === "dark"}
@@ -489,7 +489,7 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
 
             <button
               onClick={toggleBookmark}
-              className={`p-2.5 sm:p-3 rounded-xl transition-all flex-shrink-0 ${
+              className={`p-2.5 sm:p-3 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl transition-all flex-shrink-0 ${
                 isBookmarked
                   ? "bg-amber-500 text-white shadow-md shadow-amber-500/30"
                   : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700"
@@ -504,7 +504,7 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
             {prevChapter ? (
               <Link
                 href={ROUTES.CHAPTER_READER(comicId, prevChapter.id)}
-                className="flex items-center justify-center p-2.5 sm:p-3 rounded-xl transition-all flex-shrink-0 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-primary hover:text-white dark:hover:bg-primary dark:hover:text-white"
+                className="flex items-center justify-center p-2.5 sm:p-3 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl transition-all flex-shrink-0 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-primary hover:text-white dark:hover:bg-primary dark:hover:text-white"
                 title={t("reader_prev_chapter")}
                 aria-label={t("reader_prev_chapter")}
               >
@@ -515,7 +515,7 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
                 type="button"
                 disabled
                 aria-disabled="true"
-                className="flex items-center justify-center p-2.5 sm:p-3 rounded-xl transition-all flex-shrink-0 bg-slate-50 dark:bg-slate-800/40 text-slate-300 dark:text-slate-700"
+                className="flex items-center justify-center p-2.5 sm:p-3 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl transition-all flex-shrink-0 bg-slate-50 dark:bg-slate-800/40 text-slate-300 dark:text-slate-700"
                 title={t("reader_prev_chapter")}
                 aria-label={t("reader_prev_chapter")}
               >
@@ -523,14 +523,14 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
               </button>
             )}
 
-            <div className="flex-1 relative max-w-[280px] sm:max-w-[380px]" onKeyDown={handleChapterMenuKeyDown}>
+            <div className="flex-1 relative min-w-[120px] max-w-[280px] sm:max-w-[380px]" onKeyDown={handleChapterMenuKeyDown}>
               <button
                 ref={chapterTriggerRef}
                 onClick={() => setShowChapterMenu(!showChapterMenu)}
                 aria-expanded={showChapterMenu}
                 aria-haspopup="listbox"
                 aria-controls="reader-chapter-listbox"
-                className="w-full flex items-center justify-between gap-2 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white font-extrabold rounded-xl px-3.5 py-2 transition-all text-xs sm:text-sm shadow-md shadow-blue-500/25 dark:shadow-blue-900/40 hover:scale-[1.02] active:scale-[0.98] border border-white/20"
+                className="w-full flex items-center justify-between gap-2 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white font-extrabold rounded-xl px-3.5 py-2 min-h-[44px] transition-all text-xs sm:text-sm shadow-md shadow-blue-500/25 dark:shadow-blue-900/40 hover:scale-[1.02] active:scale-[0.98] border border-white/20"
               >
                 <span className="truncate tracking-wide">
                   {formatChapterNumber(currentChapter?.chapter_number, { locale: language }) || currentChapter?.title || t("reader_select_chapter")}
@@ -555,7 +555,7 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
                       aria-selected={chapterId === chap.id}
                       tabIndex={-1}
                       onClick={() => handleSelectChapter(chap.id)}
-                      className={`w-full text-left px-3.5 py-2.5 rounded-lg text-xs sm:text-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary hover:bg-slate-100 dark:hover:bg-slate-800 ${
+                      className={`w-full text-left px-3.5 py-2.5 min-h-[44px] flex items-center rounded-lg text-xs sm:text-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary hover:bg-slate-100 dark:hover:bg-slate-800 ${
                         chapterId === chap.id
                           ? "text-blue-600 dark:text-blue-400 font-black bg-blue-50 dark:bg-blue-950/40"
                           : "text-slate-700 dark:text-slate-200 font-semibold"
@@ -571,7 +571,7 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
             {nextChapter ? (
               <Link
                 href={ROUTES.CHAPTER_READER(comicId, nextChapter.id)}
-                className="flex items-center justify-center p-2.5 sm:p-3 rounded-xl transition-all flex-shrink-0 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-primary hover:text-white dark:hover:bg-primary dark:hover:text-white"
+                className="flex items-center justify-center p-2.5 sm:p-3 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl transition-all flex-shrink-0 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-primary hover:text-white dark:hover:bg-primary dark:hover:text-white"
                 title={t("reader_next_chapter")}
                 aria-label={t("reader_next_chapter")}
               >
@@ -582,7 +582,7 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
                 type="button"
                 disabled
                 aria-disabled="true"
-                className="flex items-center justify-center p-2.5 sm:p-3 rounded-xl transition-all flex-shrink-0 bg-slate-50 dark:bg-slate-800/40 text-slate-300 dark:text-slate-700"
+                className="flex items-center justify-center p-2.5 sm:p-3 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl transition-all flex-shrink-0 bg-slate-50 dark:bg-slate-800/40 text-slate-300 dark:text-slate-700"
                 title={t("reader_next_chapter")}
                 aria-label={t("reader_next_chapter")}
               >
@@ -592,7 +592,7 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
 
             <button
               onClick={() => setShowThumbnails(!showThumbnails)}
-              className={`p-2.5 sm:p-3 rounded-xl transition-all flex-shrink-0 ${
+              className={`p-2.5 sm:p-3 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl transition-all flex-shrink-0 ${
                 showThumbnails
                   ? "bg-primary text-white shadow-md shadow-primary/30"
                   : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700"
@@ -606,7 +606,7 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
 
             <button
               onClick={() => changeReadingMode(readingMode === "single" ? "webtoon" : "single")}
-              className={`p-2.5 sm:p-3 rounded-xl transition-all flex-shrink-0 ${
+              className={`p-2.5 sm:p-3 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl transition-all flex-shrink-0 ${
                 readingMode === "single"
                   ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/30"
                   : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700"
@@ -626,7 +626,7 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
               disabled={downloading}
               aria-label={t("reader_download_label")}
               aria-busy={downloading}
-              className="p-2.5 sm:p-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition-all flex-shrink-0 disabled:opacity-40"
+              className="p-2.5 sm:p-3 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition-all flex-shrink-0 disabled:opacity-40"
               title={downloading ? t("reader_downloading") : t("reader_download_label")}
             >
               <Download size={18} />
@@ -634,7 +634,7 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
 
             <button
               onClick={() => setFitScreen(!fitScreen)}
-              className={`p-2.5 sm:p-3 rounded-xl transition-all flex-shrink-0 ${
+              className={`p-2.5 sm:p-3 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl transition-all flex-shrink-0 ${
                 fitScreen
                   ? "bg-primary text-white shadow-md shadow-primary/30"
                   : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700"
@@ -648,7 +648,7 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
 
             <button
               onClick={() => setAutoAdvance(!autoAdvance)}
-              className={`p-2.5 sm:p-3 rounded-xl transition-all flex-shrink-0 ${
+              className={`p-2.5 sm:p-3 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl transition-all flex-shrink-0 ${
                 autoAdvance
                   ? "bg-primary text-white shadow-md shadow-primary/30"
                   : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700"
@@ -662,7 +662,7 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
 
             <button
               onClick={() => setAutoScrollSpeed((prev) => (prev >= 3 ? 0 : prev + 1))}
-              className={`p-2.5 sm:p-3 rounded-xl transition-all flex-shrink-0 font-bold text-xs ${
+              className={`p-2.5 sm:p-3 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl transition-all flex-shrink-0 font-bold text-xs ${
                 autoScrollSpeed > 0
                   ? "bg-primary text-white shadow-md shadow-primary/30"
                   : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700"
@@ -675,7 +675,7 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
 
             <button
               onClick={scrollToTop}
-              className="p-2.5 sm:p-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition-all flex-shrink-0"
+              className="p-2.5 sm:p-3 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition-all flex-shrink-0"
               title={t("reader_scroll_top")}
               aria-label={t("reader_scroll_top")}
             >
@@ -691,7 +691,7 @@ export const ChapterReaderPageContent: React.FC<ChapterReaderPageContentProps> =
         aria-expanded={showToolbar}
         aria-label={t("reader_toggle_toolbar")}
         title={t("reader_toggle_toolbar")}
-        className={`fixed right-4 z-[61] p-2.5 rounded-full shadow-lg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+        className={`fixed right-4 z-[61] p-2.5 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-full shadow-lg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
           showToolbar
             ? "bottom-20 bg-white/90 dark:bg-slate-900/90 text-slate-600 dark:text-slate-300"
             : "bottom-4 bg-slate-900/85 dark:bg-white/90 text-white dark:text-slate-900"

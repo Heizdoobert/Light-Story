@@ -30,6 +30,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ role }) => {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const [panelTop, setPanelTop] = useState<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -79,10 +80,10 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ role }) => {
       }
     };
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsOpen(false);
-        triggerRef.current?.focus();
-      }
+      if (event.key !== 'Escape' || !isOpen) return;
+      event.stopPropagation();
+      setIsOpen(false);
+      triggerRef.current?.focus();
     };
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('keydown', handleEscape);
@@ -90,11 +91,32 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ role }) => {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleEscape);
     };
-  }, []);
+  }, [isOpen]);
 
   const handleToggle = () => {
     setIsOpen((prev) => !prev);
   };
+
+  // Mobile (<640px): anchor the fixed panel 12px below the bell trigger instead of the
+  // hard-coded top-[185px] class, so header geometry changes cannot detach the panel.
+  // The class remains as the pre-measure/first-frame fallback; >=640px keeps absolute flow.
+  useEffect(() => {
+    if (!isOpen) {
+      setPanelTop(null);
+      return;
+    }
+    const measure = () => {
+      const el = triggerRef.current;
+      if (!el) return;
+      const isMobile =
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(max-width: 639px)').matches;
+      setPanelTop(isMobile ? el.getBoundingClientRect().bottom + 12 : null);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [isOpen]);
 
   const handleMarkAllRead = () => {
     const updated = notifications.map((n) => ({ ...n, read: true }));
@@ -143,13 +165,14 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ role }) => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="absolute right-0 mt-3 w-[calc(100vw-32px)] sm:w-96 max-w-sm bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 z-50 overflow-hidden"
+            style={panelTop !== null ? { top: panelTop } : undefined}
+            className="absolute right-0 mt-3 w-[calc(100vw-32px)] sm:w-96 max-w-sm bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-white/10 z-50 overflow-hidden max-sm:fixed max-sm:inset-x-4 max-sm:top-[185px] max-sm:w-auto max-sm:max-w-none max-sm:mt-0"
           >
             <div className="p-4 border-b border-slate-100 dark:border-white/10 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <h3 className="font-black text-sm text-slate-900 dark:text-white">{t('notifications')}</h3>
                 {unreadCount > 0 && (
-                  <span className="px-2 py-0.5 text-[10px] font-black bg-accent text-white rounded-full">
+                  <span className="px-2 py-0.5 text-[11px] font-black bg-accent text-white rounded-full">
                     {unreadCount} {t('unread')}
                   </span>
                 )}
@@ -160,7 +183,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ role }) => {
                     type="button"
                     aria-label={t('mark_all_read')}
                     onClick={handleMarkAllRead}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-orange-600 hover:bg-orange-50 dark:hover:bg-[#000b13] dark:hover:text-accent transition-all text-xs font-bold flex items-center gap-1"
+                    className="p-1.5 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-orange-600 hover:bg-orange-50 dark:hover:bg-[#000b13] dark:hover:text-accent transition-all text-xs font-bold gap-1"
                     title={t('mark_all_read')}
                   >
                     <CheckCheck size={16} />
@@ -171,7 +194,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ role }) => {
                     type="button"
                     aria-label={t('clear_all')}
                     onClick={handleClearAll}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-[#000b13] dark:hover:text-accent transition-all text-xs font-bold"
+                    className="p-1.5 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-[#000b13] dark:hover:text-accent transition-all text-xs font-bold"
                     title={t('clear_all')}
                   >
                     <Trash2 size={16} />
@@ -212,7 +235,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ role }) => {
                         {!item.read && <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />}
                       </div>
                       <p className="text-xs mt-1 text-slate-600 dark:text-slate-300 line-clamp-2">{item.message}</p>
-                      <span className="text-[10px] font-medium text-slate-400 mt-1 block">{item.timestamp}</span>
+                      <span className="text-[11px] font-medium text-slate-400 mt-1 block">{item.timestamp}</span>
                     </div>
                   </button>
                 ))

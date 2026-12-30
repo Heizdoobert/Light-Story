@@ -13,6 +13,8 @@ import { fetchStoryById } from "@/services/comics/story.service";
 import { fetchChaptersByStoryId } from "@/services/comics/chapter.service";
 import { apiClient } from "@/lib/api/apiClient";
 import { QUERY_KEYS } from "@/lib/constants/query-keys";
+import { normalizeTags } from "@/lib/utils/tags";
+import { ROUTES } from "@/lib/constants/routes";
 
 type ComicDetailProps = {
   initialComic?: Comic | null;
@@ -118,7 +120,10 @@ export function useComicDetailPresenter({
   }, [historyQuery.data, comicId]);
 
   const handleImageError = (e: React.SyntheticEvent<HTMLImageElement>) => {
-    e.currentTarget.src = "https://placehold.co/400x600/png?text=No+Cover";
+    // Clear srcset too: next/image's srcSet still points at the failing optimizer
+    // URL, so swapping only src makes the browser re-select the broken candidate.
+    e.currentTarget.removeAttribute("srcset");
+    e.currentTarget.src = ROUTES.PLACEHOLDER_COVER;
   };
 
   const comicRecord = comic as Record<string, unknown> | null | undefined;
@@ -128,7 +133,7 @@ export function useComicDetailPresenter({
     '';
   const coverUrl = rawCover
     ? proxiedR2ImageUrl(rawCover)
-    : "https://placehold.co/400x600/png?text=No+Cover";
+    : ROUTES.PLACEHOLDER_COVER;
 
   const latestChapter = chapters.length > 0 ? chapters[chapters.length - 1] : null;
   const firstChapter = chapters.length > 0 ? chapters[0] : null;
@@ -149,17 +154,7 @@ export function useComicDetailPresenter({
     }
   }
 
-  let tagArray: string[] = [];
-  if (comic?.tags) {
-    if (Array.isArray(comic.tags)) {
-      tagArray = comic.tags;
-    } else if (typeof comic.tags === "string") {
-      tagArray = (comic.tags as string)
-        .split(",")
-        .map((t) => t.trim())
-        .filter(Boolean);
-    }
-  }
+  const tagArray = normalizeTags(comic?.tags);
 
   return {
     comicId,

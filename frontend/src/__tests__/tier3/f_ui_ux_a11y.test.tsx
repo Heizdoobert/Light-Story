@@ -87,6 +87,25 @@ describe('UI/UX and Accessibility Standards (jakubkrehel/skills)', () => {
     expect(cssContent).not.toContain('--primary: #001eff;');
   });
 
+  it('has no public microtext below 11px in non-admin tsx', () => {
+    const srcDir = path.resolve(__dirname, '../..');
+    const walk = (dir: string): string[] =>
+      fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        if (entry.name === '__tests__') return [];
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) return walk(full);
+        return entry.name.endsWith('.tsx') ? [full] : [];
+      });
+    const offenders: string[] = [];
+    for (const file of walk(srcDir)) {
+      const rel = path.relative(srcDir, file);
+      if (rel.toLowerCase().includes('admin')) continue;
+      const content = fs.readFileSync(file, 'utf-8');
+      if (/text-\[(?:7|8|9|10)px\]/.test(content)) offenders.push(rel);
+    }
+    expect(offenders).toEqual([]);
+  });
+
   it('provides accessible names and ARIA attributes on search controls', () => {
     render(<Header />);
 
@@ -97,6 +116,9 @@ describe('UI/UX and Accessibility Standards (jakubkrehel/skills)', () => {
     // Desktop search submit button accessible name
     const searchButtons = screen.getAllByRole('button', { name: 'search' });
     expect(searchButtons.length).toBeGreaterThan(0);
+    const submitBtn = searchButtons.find((b) => b.className.includes('right-2'));
+    expect(submitBtn?.className).toContain('min-w-[44px]');
+    expect(submitBtn?.className).toContain('min-h-[44px]');
   });
 
   it('manages ARIA state on categories dropdown trigger button', () => {
