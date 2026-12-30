@@ -12,12 +12,10 @@ function forgedToken(sub: string): string {
   const b64 = (o: unknown) =>
     btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const header = b64({ alg: 'RS256', typ: 'JWT', kid: 'nope' });
-  // role: 'authenticated' is what a real Supabase access token carries, and it
-  // is exactly the value that forces the profiles lookup in validateJWT. A
-  // token with no role claim defaults to 'user', skips the lookup, and would
-  // make this test pass without proving anything.
   const payload = b64({
     sub,
+    iss: env.SUPABASE_URL + '/auth/v1',
+    aud: 'authenticated',
     role: 'authenticated',
     exp: Math.floor(Date.now() / 1000) + 3600,
   });
@@ -68,6 +66,9 @@ describe('validateJWT ordering', () => {
       const header = b64({ alg: 'RS256', typ: 'JWT', kid: 'nope' });
       const payload = b64({
         sub: 'sub-1',
+        iss: env.SUPABASE_URL + '/auth/v1',
+        aud: 'authenticated',
+        exp: Math.floor(Date.now() / 1000) + 3600,
         role: 'authenticated',
         ...claims,
       });

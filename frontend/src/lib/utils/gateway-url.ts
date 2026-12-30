@@ -1,27 +1,24 @@
-export const FALLBACK_GATEWAY_URL = 'https://kv-worker.hhhuygiau.workers.dev';
+export function getConfiguredGatewayOrigin(): string | undefined {
+  const production = process.env.NODE_ENV === 'production';
+  const configured = production
+    ? process.env.NEXT_PUBLIC_GATEWAY_URL_PRODUCTION || process.env.NEXT_PUBLIC_GATEWAY_URL
+    : process.env.NEXT_PUBLIC_GATEWAY_URL || 'http://localhost:8787';
 
-let warnedFallback = false;
-
-/**
- * IMPORTANT: silent fallback — a missing env var degrades to the default worker
- * instead of throwing. Auth-bearing fetchApi calls (actions/http.ts) route to the
- * fallback host, so a prod misconfig fails silently. See ADR-001 for rationale
- * and the alternative (no-fallback) considered.
- */
-export function getGatewayUrl(): string {
-  const rawUrl =
-    process.env.NODE_ENV === 'production'
-      ? process.env.NEXT_PUBLIC_GATEWAY_URL_PRODUCTION ||
-        process.env.NEXT_PUBLIC_GATEWAY_URL ||
-        FALLBACK_GATEWAY_URL
-      : process.env.NEXT_PUBLIC_GATEWAY_URL || 'http://localhost:8787';
-  if (rawUrl === FALLBACK_GATEWAY_URL && !warnedFallback) {
-    // ponytail: no telemetry pipeline in this client; deduped warn once per session
-    warnedFallback = true;
-    console.warn(
-      { event: 'gateway_url_fallback', gatewayUrl: rawUrl },
-      'gateway env vars unset in production - routing to default worker (ADR-001)',
-    );
+  // The origin also appears in CSP. Accept a literal host and optional port only.
+  if (!configured || !/^https?:\/\/[a-z0-9.:[\]-]+\/*$/i.test(configured)) return undefined;
+  try {
+    const url = new URL(configured);
+    if (production && url.protocol !== 'https:') return undefined;
+    return url.origin;
+  } catch {
+    return undefined;
   }
-  return rawUrl.replace(/\/+$/, '');
+}
+
+export function getGatewayUrl(): string {
+  const origin = getConfiguredGatewayOrigin();
+  if (!origin) {
+    throw new TypeError('Configure a valid gateway origin. Production requires HTTPS.');
+  }
+  return origin;
 }

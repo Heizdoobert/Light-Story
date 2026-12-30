@@ -21,6 +21,7 @@ export function assertSafeApiPath(path: string): void {
 
 export async function fetchApi(path: string, init: RequestInit = {}): Promise<Response> {
   assertSafeApiPath(path);
+  const gatewayUrl = getGatewayUrl();
   const supabase = await createClient();
   const { data } = await supabase.auth.getSession();
   const headers = new Headers(init.headers);
@@ -33,7 +34,7 @@ export async function fetchApi(path: string, init: RequestInit = {}): Promise<Re
   if (!headers.has('X-Request-Id')) {
     headers.set('X-Request-Id', `act_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
   }
-  const res = await fetch(`${getGatewayUrl()}${path}`, { ...init, headers });
+  const res = await fetch(`${gatewayUrl}${path}`, { ...init, headers });
   if (!res.ok) {
     // ponytail: console sink matches repo convention; fields bounded (no user/url values)
     const traceId = res.headers.get('x-trace-id') || res.headers.get('x-request-id') || headers.get('X-Request-Id');

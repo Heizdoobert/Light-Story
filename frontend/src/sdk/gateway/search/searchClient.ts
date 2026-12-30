@@ -3,4 +3,8 @@ import { getGatewayUrl } from '@/lib/utils/gateway-url';
 
 export { SearchClient, type SearchPageResult, type StoryItem };
 
-export const searchClient = new SearchClient(new HttpClient({ baseUrl: getGatewayUrl() }));
+export const searchClient = new SearchClient(new HttpClient({
+  get baseUrl() {
+    return getGatewayUrl();
+  },
+}));

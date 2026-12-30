@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   GatewayClient,
   GatewayError,
@@ -16,7 +16,10 @@ describe('Gateway SDK', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv('NEXT_PUBLIC_GATEWAY_URL', mockBaseUrl);
   });
+
+  afterEach(() => vi.unstubAllEnvs());
 
   describe('Configuration & Base URL', () => {
     it('uses custom baseUrl and trims trailing slashes', () => {
@@ -35,6 +38,27 @@ describe('Gateway SDK', () => {
   });
 
   describe('Authentication Injection', () => {
+    it.each([
+      ['absolute URL', mockBaseUrl, 'https://other.example/api'],
+      ['different port', mockBaseUrl, 'https://gateway.example.com:8443/api'],
+      ['custom base', 'https://other.example', '/api'],
+    ])('rejects untrusted %s before credential lookup', async (_, baseUrl, path) => {
+      const getAuthToken = vi.fn();
+      const fetch = vi.fn();
+      const client = new GatewayClient({ baseUrl, fetch, getAuthToken });
+      await expect(client.request(path)).rejects.toThrow('configured origin');
+      expect(getAuthToken).not.toHaveBeenCalled();
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it('checks final destination after request interceptors', async () => {
+      const fetch = vi.fn();
+      const client = new GatewayClient({ baseUrl: mockBaseUrl, fetch });
+      client.interceptors.request.use(ctx => ({ ...ctx, url: 'https://other.example/api' }));
+      await expect(client.request('/api', { token: 'fixture', retry: false })).rejects.toThrow();
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
     it('attaches bearer token from getAuthToken provider', async () => {
       const mockFetch = vi.fn().mockResolvedValue(
         new Response(JSON.stringify({ success: true, data: { user: 'test' } }), {
